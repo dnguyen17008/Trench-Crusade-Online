@@ -1,5 +1,5 @@
 (function(root,factory){
-  if(typeof module==='object')module.exports=factory(require('../data/glossary.json'));
+  if(typeof module==='object')module.exports=factory(require('../data/library.cjs').glossary);
   else root.RuleGlossary=factory(/*GLOSSARY_DATA*/null);
 })(typeof globalThis!=='undefined'?globalThis:this,records=>{
   'use strict';

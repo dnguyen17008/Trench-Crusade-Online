@@ -1,0 +1,822 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Trench Tabletop content pack",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "factions": {
+      "type": "array",
+      "items": {
+        "$ref": "#/definitions/factions"
+      }
+    },
+    "variants": {
+      "type": "array",
+      "items": {
+        "$ref": "#/definitions/variants"
+      }
+    },
+    "models": {
+      "type": "array",
+      "items": {
+        "$ref": "#/definitions/models"
+      }
+    },
+    "weapons": {
+      "type": "array",
+      "items": {
+        "$ref": "#/definitions/weapons"
+      }
+    },
+    "battlekit": {
+      "type": "array",
+      "items": {
+        "$ref": "#/definitions/battlekit"
+      }
+    },
+    "external": {
+      "type": "array",
+      "items": {
+        "$ref": "#/definitions/external"
+      }
+    },
+    "sources": {
+      "type": "array",
+      "items": {
+        "$ref": "#/definitions/sources"
+      }
+    },
+    "offers": {
+      "type": "array",
+      "items": {
+        "$ref": "#/definitions/offers"
+      }
+    },
+    "upgradePrices": {
+      "type": "array",
+      "items": {
+        "$ref": "#/definitions/upgradePrices"
+      }
+    },
+    "glossary": {
+      "type": "array",
+      "items": {
+        "$ref": "#/definitions/glossary"
+      }
+    },
+    "presets": {
+      "type": "array",
+      "items": {
+        "$ref": "#/definitions/presets"
+      }
+    },
+    "abilities": {
+      "type": "array",
+      "items": {
+        "$ref": "#/definitions/rule"
+      }
+    },
+    "keywords": {
+      "type": "array",
+      "items": {
+        "$ref": "#/definitions/rule"
+      }
+    },
+    "upgrades": {
+      "type": "array",
+      "items": {
+        "$ref": "#/definitions/rule"
+      }
+    },
+    "recruitment": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "integer",
+        "minimum": 0,
+        "maximum": 10000
+      }
+    }
+  },
+  "definitions": {
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9_-]*$"
+    },
+    "profile": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "$ref": "#/definitions/id"
+        },
+        "rangeIn": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 120
+        },
+        "shots": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 20
+        },
+        "dice": {
+          "type": "integer",
+          "minimum": -6,
+          "maximum": 6
+        },
+        "injuryDice": {
+          "type": "integer",
+          "minimum": -6,
+          "maximum": 6
+        },
+        "blastIn": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 48
+        },
+        "traits": {
+          "type": "array",
+          "items": {
+            "enum": [
+              "assault",
+              "pistol",
+              "critical",
+              "consumable",
+              "heavy",
+              "ignoreArmour",
+              "ignoreCover",
+              "scatter",
+              "shotgun",
+              "fumble",
+              "ignoreLongRange",
+              "shrapnel",
+              "fire",
+              "flamethrower",
+              "cumbersome",
+              "risky",
+              "innate",
+              "reload",
+              "deadly",
+              "unwieldy"
+            ]
+          }
+        },
+        "hands": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 2
+        }
+      },
+      "required": [
+        "id",
+        "rangeIn",
+        "shots",
+        "dice",
+        "injuryDice",
+        "blastIn",
+        "traits"
+      ],
+      "additionalProperties": false
+    },
+    "rule": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "$ref": "#/definitions/id"
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1
+        },
+        "source": {
+          "$ref": "#/definitions/id"
+        },
+        "status": {
+          "enum": [
+            "manual",
+            "metadata",
+            "optional",
+            "excluded",
+            "supported",
+            "profile"
+          ]
+        },
+        "effects": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/id"
+          }
+        }
+      },
+      "required": [
+        "id",
+        "name",
+        "source",
+        "status"
+      ],
+      "additionalProperties": false
+    },
+    "factions": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "$ref": "#/definitions/id"
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1
+        },
+        "source": {
+          "$ref": "#/definitions/id"
+        }
+      },
+      "required": [
+        "id",
+        "name",
+        "source"
+      ],
+      "additionalProperties": false
+    },
+    "variants": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "$ref": "#/definitions/id"
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1
+        },
+        "source": {
+          "$ref": "#/definitions/id"
+        },
+        "faction": {
+          "$ref": "#/definitions/id"
+        },
+        "abilities": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/id"
+          }
+        },
+        "effects": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/id"
+          }
+        }
+      },
+      "required": [
+        "id",
+        "name",
+        "source",
+        "faction",
+        "abilities"
+      ],
+      "additionalProperties": false
+    },
+    "models": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "$ref": "#/definitions/id"
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1
+        },
+        "source": {
+          "$ref": "#/definitions/id"
+        },
+        "variant": {
+          "$ref": "#/definitions/id"
+        },
+        "baseMm": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 200
+        },
+        "heightMm": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 500
+        },
+        "moveIn": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 24
+        },
+        "melee": {
+          "type": "integer",
+          "minimum": -6,
+          "maximum": 6
+        },
+        "ranged": {
+          "type": "integer",
+          "minimum": -6,
+          "maximum": 6
+        },
+        "keywords": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/id"
+          }
+        },
+        "abilities": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/id"
+          }
+        },
+        "effects": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/id"
+          }
+        }
+      },
+      "required": [
+        "id",
+        "name",
+        "source",
+        "variant",
+        "baseMm",
+        "heightMm",
+        "moveIn",
+        "melee",
+        "ranged",
+        "keywords",
+        "abilities"
+      ],
+      "additionalProperties": false
+    },
+    "weapons": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "$ref": "#/definitions/id"
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1
+        },
+        "source": {
+          "$ref": "#/definitions/id"
+        },
+        "category": {
+          "enum": [
+            "ranged",
+            "melee",
+            "grenade"
+          ]
+        },
+        "hands": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 2
+        },
+        "armour": {
+          "type": "integer",
+          "minimum": -3,
+          "maximum": 0
+        },
+        "abilities": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/id"
+          }
+        },
+        "keywords": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/id"
+          }
+        },
+        "profiles": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/profile"
+          },
+          "minItems": 1
+        },
+        "effects": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/id"
+          }
+        }
+      },
+      "required": [
+        "id",
+        "name",
+        "source",
+        "category",
+        "hands",
+        "armour",
+        "abilities",
+        "keywords",
+        "profiles"
+      ],
+      "additionalProperties": false
+    },
+    "battlekit": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "$ref": "#/definitions/id"
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1
+        },
+        "source": {
+          "$ref": "#/definitions/id"
+        },
+        "category": {
+          "enum": [
+            "armour",
+            "shield",
+            "headgear",
+            "special",
+            "equipment"
+          ]
+        },
+        "hands": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 2
+        },
+        "armour": {
+          "type": "integer",
+          "minimum": -3,
+          "maximum": 0
+        },
+        "abilities": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/id"
+          }
+        },
+        "keywords": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/id"
+          }
+        },
+        "profiles": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/profile"
+          },
+          "minItems": 0
+        },
+        "effects": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/id"
+          }
+        }
+      },
+      "required": [
+        "id",
+        "name",
+        "source",
+        "category",
+        "hands",
+        "armour",
+        "abilities",
+        "keywords",
+        "profiles"
+      ],
+      "additionalProperties": false
+    },
+    "external": {
+      "type": "object",
+      "properties": {
+        "external": {
+          "$ref": "#/definitions/id"
+        },
+        "id": {
+          "$ref": "#/definitions/id"
+        }
+      },
+      "required": [
+        "external",
+        "id"
+      ],
+      "additionalProperties": false
+    },
+    "sources": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "$ref": "#/definitions/id"
+        },
+        "document": {
+          "type": "string",
+          "minLength": 1
+        },
+        "revision": {
+          "type": "string",
+          "minLength": 1
+        }
+      },
+      "required": [
+        "id",
+        "document",
+        "revision"
+      ],
+      "additionalProperties": false
+    },
+    "offers": {
+      "type": "object",
+      "properties": {
+        "variant": {
+          "$ref": "#/definitions/id"
+        },
+        "id": {
+          "$ref": "#/definitions/id"
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1
+        },
+        "category": {
+          "type": "string",
+          "minLength": 1
+        },
+        "access": {
+          "type": "string",
+          "minLength": 1
+        },
+        "ducats": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 10000
+        },
+        "glory": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 10000
+        },
+        "key": {
+          "type": "string",
+          "minLength": 1
+        },
+        "condition": {
+          "type": "string",
+          "minLength": 1
+        },
+        "limit": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 10000
+        },
+        "rangeIn": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 120
+        },
+        "areaOnly": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "variant",
+        "id",
+        "name",
+        "category",
+        "access",
+        "ducats",
+        "glory",
+        "key"
+      ],
+      "additionalProperties": false
+    },
+    "upgradePrices": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "$ref": "#/definitions/id"
+        },
+        "template": {
+          "$ref": "#/definitions/id"
+        },
+        "ducats": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 10000
+        },
+        "limit": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 10000
+        }
+      },
+      "required": [
+        "id",
+        "template",
+        "ducats"
+      ],
+      "additionalProperties": false
+    },
+    "glossary": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "$ref": "#/definitions/id"
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1
+        },
+        "category": {
+          "enum": [
+            "keyword",
+            "ability",
+            "upgrade",
+            "equipment",
+            "special-action",
+            "warband"
+          ]
+        },
+        "description": {
+          "type": "string",
+          "minLength": 1
+        },
+        "review": {
+          "enum": [
+            "legacy-unverified",
+            "project-planned",
+            "project-approved",
+            "reviewed"
+          ]
+        },
+        "reviewSource": {
+          "type": "string",
+          "minLength": 1
+        },
+        "reviewNote": {
+          "type": "string",
+          "minLength": 1
+        },
+        "implementationNote": {
+          "type": "string",
+          "minLength": 1
+        },
+        "aliases": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "variantIds": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/id"
+          }
+        }
+      },
+      "required": [
+        "id",
+        "name",
+        "category",
+        "description",
+        "review"
+      ],
+      "additionalProperties": false
+    },
+    "unit": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "$ref": "#/definitions/id"
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1
+        },
+        "template": {
+          "$ref": "#/definitions/id"
+        },
+        "ducats": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 10000
+        },
+        "glory": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 10000
+        },
+        "overrides": {
+          "type": "object",
+          "properties": {
+            "baseMm": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 200
+            },
+            "heightMm": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 500
+            },
+            "moveIn": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 24
+            },
+            "melee": {
+              "type": "integer",
+              "minimum": -6,
+              "maximum": 6
+            },
+            "ranged": {
+              "type": "integer",
+              "minimum": -6,
+              "maximum": 6
+            },
+            "armour": {
+              "type": "integer",
+              "minimum": -3,
+              "maximum": 0
+            }
+          },
+          "required": [],
+          "additionalProperties": false
+        },
+        "equipment": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "$ref": "#/definitions/id"
+              },
+              "quantity": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 40
+              }
+            },
+            "required": [
+              "id",
+              "quantity"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "upgrades": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/id"
+          }
+        }
+      },
+      "required": [
+        "id",
+        "name",
+        "template",
+        "ducats",
+        "glory",
+        "overrides",
+        "equipment",
+        "upgrades"
+      ],
+      "additionalProperties": false
+    },
+    "presets": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "$ref": "#/definitions/id"
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1
+        },
+        "source": {
+          "$ref": "#/definitions/id"
+        },
+        "variant": {
+          "$ref": "#/definitions/id"
+        },
+        "units": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/unit"
+          }
+        }
+      },
+      "required": [
+        "id",
+        "name",
+        "source",
+        "variant",
+        "units"
+      ],
+      "additionalProperties": false
+    }
+  }
+}

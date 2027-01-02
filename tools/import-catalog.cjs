@@ -298,7 +298,7 @@ function main(args) {
   const [source,run='review',...extra]=args;
   if(!source||!id(run)||extra.length)throw Error('Usage: npm run catalog:review -- <local-source-directory> [new-run-id]');
   const repo=path.resolve(__dirname,'..');
-  const result=reviewDataset(readDataset(path.resolve(source)),require('../data/index.cjs'),require('../data/armouries.json'));
+  const result=reviewDataset(readDataset(path.resolve(source)),require('../data/index.cjs'),require('../data/library.cjs').armouries);
   const parent=path.join(repo,'data','catalog-review');
   fs.mkdirSync(parent,{recursive:true});
   const output=path.join(parent,run);

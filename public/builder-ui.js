@@ -5,6 +5,13 @@ function startCatalogBuilder(catalog,presets,backup,restore){
   const choices=arr=>arr.map(x=>option(x.id,x.name)).join('');
   const message=s=>$('buildStatus').textContent=s;
   const samples=()=>catalog.presets.find(p=>p.variant===draft.variant&&p.id!=='blood');
+  function recruits(){
+    const rows=samples()?.units||[];
+    const known=new Set(rows.map(u=>u.template));
+    const extra=catalog.models.filter(m=>m.variant===draft.variant&&!known.has(m.id))
+      .map(m=>({template:m.id,name:m.name,ducats:catalog.armouries.recruitment[m.id],equipment:[],upgrades:[]}));
+    return [...rows,...extra];
+  }
   const fresh=v=>({version:2,faction:v.faction,variant:v.id,name:'New warband',units:[]});
   const libraryKey='trench-manual-items-v1';
   let library=[],libraryError=false;
@@ -97,7 +104,7 @@ function startCatalogBuilder(catalog,presets,backup,restore){
     if(draft.units.length&&!confirm('Replace this working copy with the starting roster?'))return;
     picker();open({...fresh(def(draft.variant)),name:samples().name,units:samples().units.map(sample)});
   };
-  $('buildAdd').onclick=()=>add(sample(samples().units[+$('buildSample').value]));
+  $('buildAdd').onclick=()=>add(sample(recruits()[+$('buildSample').value]));
   function add(u){
     if(draft.units.length>=24)return message('Maximum 24 units.');
     index=draft.units.push(u)-1;render();
@@ -178,8 +185,12 @@ function startCatalogBuilder(catalog,presets,backup,restore){
   function render(){
     hint.hidden=true;
     $('buildVariant').value=draft.variant;$('buildName').value=draft.name;
-    $('buildStart').textContent='Start from '+samples().name;
-    if(!$('buildSample').options.length)$('buildSample').innerHTML=samples().units.map((u,i)=>option(i,def(u.template).name.split(' (')[0]+' · '+u.name+' · '+u.ducats+'D')).join('');
+    const preset=samples(),rows=recruits();
+    $('buildStart').hidden=!preset;
+    $('buildStart').disabled=!preset;
+    $('buildStart').textContent=preset?'Start from '+preset.name:'';
+    $('buildAdd').disabled=!rows.length;
+    if(!$('buildSample').options.length)$('buildSample').innerHTML=rows.map((u,i)=>option(i,def(u.template).name.split(' (')[0]+' · '+u.name+' · '+u.ducats+'D')).join('');
     summary();
     $('buildList').querySelector('.selected')?.scrollIntoView({block:'nearest'});
     const panel=$('buildEdit'),u=draft.units[index];
@@ -204,6 +215,7 @@ function startCatalogBuilder(catalog,presets,backup,restore){
       return option(x.id,x.name+(range?' · '+range+'″'+(x.areaOnly?' radius':''):'')+' · '+price+(offer?.limit?' · max '+offer.limit:'')+(x.manual?' · manual':''));
     }).join('');
     panel.innerHTML=`
+      ${catalog.portraits?.[m.id]?'<img width="48" height="48" style="object-fit:contain;vertical-align:middle" alt="" src="'+esc(catalog.portraits[m.id])+'">':''}
       <b>${esc(m.name)}</b> · Move ${m.moveIn}″ · Melee ${signed(m.melee)} · Ranged ${signed(m.ranged+Number(kit.some(i=>i.id==='eq_sacredgeometry')))}
       <div class="row"><label class="wide">Model name<input id="buildUnit" maxlength="48" value="${esc(u.name)}"></label>
       ${number('baseMm','Base mm',u.baseMm??m.baseMm)}${number('heightMm','Height mm',u.heightMm??m.heightMm)}

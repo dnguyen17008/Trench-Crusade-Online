@@ -1,6 +1,6 @@
 'use strict';
 const test=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm');
-const G=require('../public/geometry'),catalog=require('../data/index.cjs'),rows=require('../data/glossary.json');
+const G=require('../public/geometry'),catalog=require('../data/index.cjs'),rows=require('../data/library.cjs').glossary;
 const glossary=G.glossary;
 const browserGlossary=records=>{
  const context={};
@@ -56,7 +56,7 @@ test('Reviewed summaries carry a PDF page reference; partial variant notes retai
 });
 
 test('project rulings preserve deferred mines and single equipment grants',()=>{
- const byReview=status=>rows.filter(x=>x.review===status);
+ const byReview=status=>require('../data/glossary.json').filter(x=>x.review===status);
  assert.equal(byReview('reviewed').length,55);
  assert.equal(byReview('project-approved').length,59);
  assert.deepEqual(byReview('legacy-unverified').map(x=>x.id),['ab_demineengineer','ab_setmineengineer']);

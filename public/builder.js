@@ -1,6 +1,6 @@
 'use strict';
 // Shared validation for local drafts and authoritative loadBand. Never accept derived stats.
-function createWarbandBuilder(catalog,book=catalog.armouries||require("../data/armouries.json")){
+function createWarbandBuilder(catalog,book=catalog.armouries||require("../data/library.cjs").armouries){
   const items=[...catalog.weapons,...catalog.battlekit];
   const defs=new Map([...items,...catalog.models,...catalog.variants,...catalog.abilities,
     ...catalog.upgrades,...catalog.keywords].map(x=>[x.id,x]));

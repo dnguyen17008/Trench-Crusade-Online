@@ -40,6 +40,7 @@ Choose a scenario before placing any models.
 Drafts stay in your browser. Other players can inspect loaded rosters, including equipment and campaign records. Review imported data before sharing.
 
 ## Further reading
+[Add a model or faction](data/packs/README.md) · [v0.3 master library plan](docs/v0.3/README.md)
 
 - [Implemented rules](docs/IMPLEMENTED-RULES.md) · [Manual exceptions](docs/RULES.md)
 - [Project overview](docs/PROJECT.md) · [Architecture](docs/ARCHITECTURE.md) · [Design](docs/DESIGN.md)

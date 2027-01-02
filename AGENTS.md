@@ -3,6 +3,7 @@
 Original, unofficial tabletop helper. Do not copy protected assets, rulebooks, lore, private exports or credentials into Git.
 
 ## Start each task
+For v0.3 library changes see [scope](docs/v0.3/README.md) and [pack workflow](data/packs/README.md). Run `npm run validate:data` and check manual item IDs before gameplay tests.
 
 1. Check git status, branch, current code and relevant tests. Use code and tests to verify implementation status.
 2. For v0.18, read only the requested heading in [execution plan](docs/v0.18/ROADMAP.md) and its [progress row](docs/v0.18/PROGRESS.md). Do not reread completed batches or the entire documentation set. Locate sections by heading or rule ID (e.g. `rg -n`).

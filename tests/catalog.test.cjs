@@ -116,7 +116,7 @@ test('mounted bayonet requires the scoped SMG and invalid edits leave the reserv
 });
 
 test('catalog v1 covers current rosters and both compatibility presets',()=>{
-  const c=loadCatalog(JSON.parse(JSON.stringify(catalog)));
+  const c=loadCatalog(require('../data/library.cjs').assemble([]).catalog);
   assert.equal(c.version,VERSION);
   assert.deepEqual([c.models.length,c.weapons.length+c.battlekit.length,c.abilities.length,c.keywords.length,c.upgrades.length],
     [14,41,52,15,3]);
@@ -142,8 +142,8 @@ test('catalog v1 covers current rosters and both compatibility presets',()=>{
   assert.deepEqual(cannon.profiles.map(p=>[p.id,p.shots,p.rangeIn]),[['bursts',3,48],['full-auto',5,48]]);
 });
 
-test('public fixtures and builder choices reach every scoped definition',()=>{
-  const c=catalog;
+test('public fixtures and builder choices reach every base definition',()=>{
+  const c=loadCatalog(require('../data/library.cjs').assemble([]).catalog);
   const units=c.presets.flatMap(p=>p.units);
   const items=[...c.weapons,...c.battlekit];
   function covers(rows,ids){

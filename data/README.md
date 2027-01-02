@@ -1,4 +1,5 @@
 # Tabletop catalog v1
+For v0.3 additions, follow the [pack walkthrough](packs/README.md) and [release scope](../docs/v0.3/README.md). Run `npm run validate:data` before launching.
 
 Batch 02 connects the catalog to editable presets and deployment through resolve.cjs. The live engine and trench-library-v1 storage retain their existing formats. The catalog schema version is independent of the gameplay version.
 
@@ -10,7 +11,7 @@ const checked = loadCatalog(example);
 const roster = createRoster(checked, 'blood');
 ```
 
-The manifest in index.cjs assembles the JSON modules and declares document revisions. loadCatalog takes plain JSON data, validates a deep copy and recursively freezes it. Errors identify the failing field or reference. createRoster takes validated definitions and returns fresh mutable roster records. Unit IDs are scoped to the preset and item instance IDs to the roster. Separate roster copies may reuse IDs. A future room adapter must namespace them when combining seats.
+The manifest in library.cjs assembles the JSON modules and declares document revisions. loadCatalog takes plain JSON data, validates a deep copy and recursively freezes it. Errors identify the failing field or reference. createRoster takes validated definitions and returns fresh mutable roster records. Unit IDs are scoped to the preset and item instance IDs to the roster. Separate roster copies may reuse IDs. A future room adapter must namespace them when combining seats.
 
 ## Adding content
 

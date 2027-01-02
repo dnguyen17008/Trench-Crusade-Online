@@ -1,0 +1,30 @@
+{
+  "sources":[{"id":"training","document":"examples/library/rangers.json","revision":"Fictional training example"}],
+  "factions": [
+    {"id":"demo_union","name":"Demo Union","source":"training"}
+  ],
+  "variants": [
+    {"id":"demo_patrol","name":"Patrol","source":"training","faction":"demo_union","abilities":[]}
+  ],
+  "models": [
+    {
+      "id":"md_demo_ranger","name":"Ranger","source":"training","variant":"demo_patrol",
+      "baseMm":32,"heightMm":40,"moveIn":6,"melee":0,"ranged":1,
+      "abilities":[],"keywords":["kw_demo_scout"]
+    }
+  ],
+  "keywords": [
+    {"id":"kw_demo_scout","name":"DEMO SCOUT","source":"training","status":"manual"}
+  ],
+  "glossary": [
+    {"id":"kw_demo_scout","name":"DEMO SCOUT","category":"keyword","description":"Demo only. Agree on a scouting action before play.","review":"project-planned"}
+  ],
+  "recruitment":{"md_demo_ranger":45},
+  "offers":[
+    {"variant":"demo_patrol","id":"eq_boltactionrifle","name":"Bolt-Action Rifle","category":"ranged","access":"General","ducats":10,"glory":0,"key":"demo_patrol_rifle"}
+  ],
+  "external":[
+    {"id":"md_demo_ranger","external":"md_demo_ranger"},
+    {"id":"kw_demo_scout","external":"kw_demo_scout"}
+  ]
+}

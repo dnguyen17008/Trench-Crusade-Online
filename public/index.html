@@ -1469,7 +1469,7 @@ function dossierHead(m,control){
  const role=esc(m.role||m.id.toUpperCase());
  const stats=[['Move',(m.halfMove?m.m/2:m.m)+'″'],['Melee',signed(m.melee||0)],['Ranged',signed(m.ranged||0)],['Armour',m.armour?'−'+m.armour:'0']];
  const label=m.status!=='Ready'?m.status:state.active===m.id?'Active':m.activated?'Activated':'Ready';
- return '<div class="bio"><svg class="portrait" aria-hidden="true" viewBox="-55 -106 110 115">'+miniature(m)+'</svg><div><strong>'+esc(m.name)+'</strong>'+
+ return '<div class="bio"><svg class="portrait" aria-hidden="true" viewBox="-55 -106 110 115">'+miniature(m,true)+'</svg><div><strong>'+esc(m.name)+'</strong>'+
    '<div class="rank"><span tabindex="0" data-type="'+role+'">'+role+'</span><b>'+esc(label)+'</b></div></div></div>'+
    '<div class="stats">'+stats.map(([k,v])=>'<div><small>'+k+'</small><b>'+v+'</b></div>').join('')+'</div>'+
    '<div class="pools"><b>'+m.blood+' Blood</b><b>'+m.blessing+' Blessing</b></div>'+control+
@@ -1664,7 +1664,7 @@ function deployment(u){
  strip.innerHTML=[...state.reserve,...state.models].filter(m=>m.side===a).map(m=>{
    const placed=state.models.includes(m);
    return '<button data-id="'+esc(m.id)+'" class="unit '+(selected===m.id?'selected ':'')+(placed?'placed':'')+'">'+
-     '<svg aria-hidden="true" viewBox="-55 -106 110 115">'+miniature(m)+'</svg><span><b>'+esc(m.id.toUpperCase())+' &middot; '+esc(m.name)+'</b>'+
+     '<svg aria-hidden="true" viewBox="-55 -106 110 115">'+miniature(m,true)+'</svg><span><b>'+esc(m.id.toUpperCase())+' &middot; '+esc(m.name)+'</b>'+
      '<small>'+m.cost+'D &middot; '+(placed?'Deployed':m.cost>left?'Over limit':'Reserve')+'</small></span></button>';
  }).join('');
  strip.scrollLeft=scroll;

@@ -94,7 +94,10 @@
    return back+boots+coat+body+plate+both(arm)+head+(veil||has('Polearm')||has('Blunderbuss')?hood:helm)+mark+mask+horns+respirator+reliquary+
      (has('Trench Shield')?shield:heavy?mirror(weapon):disc(-16,-50,5,leather))+weapon+disc(19,-49,5,leather)+line('M17 -51H21',gold);
  }
- function miniature(m){
+ const images=/*MODEL_IMAGES*/null;
+ function miniature(m,portrait=false){
+   const url=(portrait&&images?.portraits[m.modelId])||images?.miniatures[m.modelId];
+   if(typeof url==='string')return '<image href="'+url+'" x="-50" y="-100" width="100" height="100" preserveAspectRatio="xMidYMax meet"/>';
    const body=art(m);
    const leftHanded=['a5','a9','b3','b5','b8'].includes(m.id);
    return '<g stroke-linejoin="round" stroke-linecap="round">'+(leftHanded?mirror(body):body)+'</g>';
