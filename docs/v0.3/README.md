@@ -1,26 +1,44 @@
-# v0.3 · Master library
+# v0.3 — Master Library Roadmap
 
-Goal: recruit a warband from faction data, choose a budget, buy equipment and deploy distinct models. Routine content changes should use JSON and optional art. New mechanics require tested server behavior.
+Players choose a faction and budget, recruit models, equip them and deploy distinct miniatures. Authors add content through JSON and optional artwork. Codex implements new mechanics and tests how they interact.
 
-[Authoring walkthrough](../../data/packs/README.md) · [Example](../../examples/library/rangers.json) · [Catalog constraints](../../data/README.md)
+## How to run a batch
 
-## Working foundation
+Start with the next open LIB batch in docs/v0.3/README.md. Give Codex its ID, any new rulings and the data branch to review. Run npm run validate:data -- --details and npm test. Record what passed, what remains manual and any unresolved decisions before advancing.
 
-- `data/library.cjs` combines the existing files and additive packs in filename order. `data/index.cjs` still exposes the validated v1 catalog. File paths, preset IDs, legacy adapters and browser save formats stay in place.
-- `data/check.cjs` checks cross-file links, prices, offer keys and glossary coverage at startup and through `npm run validate:data`. The detailed report lists manual items, rule statuses and optional art gaps. Status counts describe definitions, not tested automation coverage.
-- `public/builder-ui.js` lists preset units and additional model templates. The shared builder and server resolver price and equip recruits. `data/art.cjs` registers optional PNGs by model ID.
-- `tests/library.test.cjs` loads the sample in isolation, checks keyword lookup and deploys a recruit with a shared weapon. Original snapshot counts apply to base data.
+## LIB-01 — Library foundation · Complete on prep/v0.3-library
 
-## Remaining work for release
+Commit 2e59f2b adds content packs, VS Code field suggestions, validation, optional portraits and miniature PNGs. Models can join a warband without a preset. Existing IDs, presets and saves remain in use.
 
-| Priority | Work | Acceptance check |
-| --- | --- | --- |
-| 1 | Configurable ducats and Glory | Both players see the chosen limits. The server enforces them at deployment. Keep the existing 700D and 1,000D options. |
-| 2 | Recruitment and kit restrictions | Move mandatory packages, model limits, discounts and faction exceptions out of hard-coded builder branches. Maintain preset totals and distinguish warnings from blocked purchases. |
-| 3 | Model profiles | Show starting and equipped statistics, manual rules and art before purchase. Verify renamed duplicates retain independent state and both clients show matching art. |
-| 4 | Reusable effects | Extend the registered handlers in src/effects.cjs for reviewed mechanics. Test stacking, cancellation, expiry, Undo and both seats. Keep manual text separate. |
-| 5 | Content migration | Introduce faction packs incrementally. Check Companion mappings, saved drafts, glossary and both scenarios before retiring legacy data. |
+Verified with and without the practice faction. Each run passed 377 tests with four skips. In Chromium, the 45D Ranger equipped a 10D rifle, deployed with a custom image and retained the 24″ range. Follow data/packs/README.md to repeat the exercise.
 
-Release gate: add a second, independently authored faction using only data and art, build a legal roster under a custom budget, save and reload it, then complete a synchronized activation in both scenarios. Verify old rosters in the same build.
+## LIB-02 — Ducat and Glory budgets · Next
 
-This plan leaves the existing gameplay version and v0.18 work history intact.
+Let the host choose limits before deployment. Retain 700D and 1,000D presets. Show both players the same limits and remaining balances. Test exact limits and one unit over in each currency, including direct server requests, roster changes and reconnects.
+
+## LIB-03 — Recruitment and equipment restrictions
+
+Move mandatory kits, recruitment limits, discounts and faction exceptions into validated definitions. Separate advisory warnings from blocked purchases. Check legal and illegal combinations, duplicate items and unchanged preset totals.
+
+## LIB-04 — Model profiles and artwork
+
+Show base and equipped statistics, cost, rules and artwork before purchase. Verify that two copies of one model can have different names, equipment and battlefield states. Check art fallback, base dimensions and matching views on both clients.
+
+## LIB-05 — Reusable effects
+
+Implement approved mechanics through registered server handlers. Document triggers, allowed sources, choices, ordering and reset scope. Test stacking, cancellation, expiry, Undo and both seats. Leave unresolved effects manual.
+
+## LIB-06 — Faction migration and release checks
+
+Migrate one faction at a time. Check Companion mappings, glossary links, saved drafts and existing rosters before retiring legacy records.
+
+For release, add a second independently authored faction using only JSON and artwork. Recruit under a custom budget, save and reload the warband, then complete a synchronized activation in The High Ground and Relic Hunt. Verify older rosters in the same build.
+
+[Authoring walkthrough](../../data/packs/README.md) · [Example faction](../../examples/library/rangers.json) · [Catalog constraints](../../data/README.md)
+
+## Code map
+
+- `data/library.cjs` combines the base definitions and packs. `data/index.cjs` exposes the validated v1 catalog.
+- `data/check.cjs` checks references, prices, offers and glossary coverage. Status counts describe definitions. Verify automation with gameplay tests.
+- `public/builder-ui.js` lists recruits and preset units. `data/art.cjs` registers PNGs by model ID.
+- `tests/library.test.cjs` loads the sample in isolation and checks keyword lookup and deployment.
