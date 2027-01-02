@@ -1053,6 +1053,7 @@ function scenarioPause(){
 }
 
 function scenarioReference(){
+ if(state.relicHunt)return '<h2>Relic Hunt</h2><p>Six relics · five turns · 48″ × 48″ · 12″ deployment strips. Within 1″, a Ready active model can attempt a Success Roll to claim an available relic. Each successful claim is worth 1 VP in turns 1–3 or 2 VP in turns 4–5. Each relic can be claimed once per turn. Remove relics 1 and 2 after turn 1 and relics 3 and 4 after turn 2. Central relics 5 and 6 remain through turn 5.</p><p>Elevated bases may overhang by up to their radius. The pit is 3″ below ground, bridges are walkable, and the tallest structures cannot be climbed.</p>';
  return state.high?'<h2>The High Ground</h2><p>Hold the five numbered platforms for 2 VP each per turn. Objectives, redoubts and ruins stand 3″ high. Deploy on open ground. Crates and sandbags provide low cover. Ground markings are decorative. Climbs cost 6″ or 3″ with a check. Choose a secret priority after deployment.</p><p>5 turns · 5 objectives</p><p>2 VP per held objective each turn. A diving melee kill earns 1 VP.</p><p>At game end, each scoring deed earns 1 VP and each held priority earns 3 VP.</p>':'<h2>Five Heights</h2>Hold the five raised objectives. Sandbags provide cover and allow movement through them. Record VP and deeds in the sidebar.';
 }
 function renderScore(){
@@ -1062,6 +1063,15 @@ function renderScore(){
    return;
  }
  if(state.high)return highScore(open);
+ if(state.relicHunt){
+   const r=state.relicHunt,points=side=>state.scores[side].points;
+   $('scores').innerHTML='<details id="scoreBox" '+(open||r.finished?'open':'')+'><summary>Relic Hunt · '+band('A')+' '+points('A')+' · '+band('B')+' '+points('B')+' VP</summary><div id="scoreBody">'+scenarioReference()+
+     '<p>'+ (r.finished?(r.finished.winner?band(r.finished.winner)+' wins':'Draw'):'Turn '+state.turn+' · '+(state.turn>3?2:1)+' VP per claim')+'</p>'+
+     r.relics.map(x=>'<div class="row"><b>Relic '+x.number+'</b><small>'+(x.claimedTurn===state.turn?'Claimed · '+band(x.claimedBy):'Available')+'</small></div>').join('')+
+     ['A','B'].map(side=>'<h3>'+band(side)+' · '+points(side)+' VP</h3>'+(r.finished?'':'<div class="row"><button data-side="'+side+'" data-vp="-1" '+(!canAct(side)||!points(side)?'disabled':'')+'>−1 VP</button><button data-side="'+side+'" data-vp="1" '+(!canAct(side)?'disabled':'')+'>+1 VP</button></div>')).join('')+'</div></details>';
+   $('scores').querySelectorAll('[data-vp]').forEach(b=>b.onclick=()=>cmd({type:'score',side:b.dataset.side,delta:+b.dataset.vp}));
+   return;
+ }
  const data=a=>state.scores?.[a]||{points:0,deeds:[]};
  const total=a=>data(a).points+data(a).deeds.filter(i=>i!==5).length;
  $('scores').innerHTML='<details id="scoreBox" '+(open?'open':'')+'><summary>Objectives &amp; scoring &middot; '+band('A')+' '+total('A')+' · '+total('B')+' '+band('B')+' — VP</summary><div id="scoreBody">'+scenarioReference()+'<small>Manual VP: +2 per held objective each turn, +1 per diving melee kill, +3 per priority objective at game end. Scoring deeds add 1 automatically.</small>'+['A','B'].map(a=>'<h3>'+band(a)+' · '+data(a).points+' manual VP</h3><div class="row">'+[-1,1].map(n=>'<button data-side="'+a+'" data-vp="'+n+'" '+(!canAct(a)?'disabled':'')+'>'+(n>0?'+1':'−1')+' VP</button>').join('')+'</div>'+dogScore(a,canAct(a))+G.deeds.map((name,i)=>'<label style="display:block"><input type="checkbox" data-side="'+a+'" data-deed="'+i+'" '+(data(a).deeds.includes(i)?'checked ':'')+(!canAct(a)?'disabled':'')+'>'+name+'</label>').join('')).join('')+'</div></details>';
@@ -1113,8 +1123,57 @@ function fortTop(t,y){
    (t.objective?'':'<g transform="translate('+t.w/2+' '+t.h/2+') rotate('+(orbit?-viewYaw:0)+')">'+bunker+'</g>')+'</g>';
 }
 
+function relicScenery(){
+ const pts=v=>v.map(q=>q.x.toFixed(3)+','+q.y.toFixed(3)).join(' ');
+ const settings={
+   masonry:['#54524a','#32322d','rhConcrete'],megalith:['#4c5e5c','#253a3a','rhConcrete'],
+   earth:['#78705a','#4d4538','rhEarth'],bridge:['#687681','#3a4148','rhMetal'],
+   pit:['#423f36','#2c2b26','rhEarth'],interior:['#6b6a5e','#47463d','rhTiles'],
+   wall:['#514d45','#292725','rhConcrete'],sandbag:['#998364','#534732','rhBags']
+ };
+ const shape=t=>t.vertices??[{x:t.x,y:t.y},{x:t.x+t.w,y:t.y},{x:t.x+t.w,y:t.y+t.h},{x:t.x,y:t.y+t.h}];
+ const projected=(v,z)=>v.map(p=>project({...p,z}));
+ const order=t=>{
+   if(t.kind==='pit')return -1000;
+   if(t.kind==='floor')return -500;
+   if(!orbit)return t.z;
+   const center={x:t.x+t.w/2,y:t.y+t.h/2},depth=depthOf(center);
+   // A parapet must always render above the surface that carries it.
+   if(t.kind==='cover'&&t.bottom>0){
+     const supports=state.terrain.filter(p=>p.kind==='platform'&&p.z===t.bottom&&G.inside(center,p));
+     return Math.max(depth,...supports.map(p=>depthOf({x:p.x+p.w/2,y:p.y+p.h/2})+.001));
+   }
+   return depth;
+ };
+ let html='<defs><pattern id="rhConcrete" width="1.8" height="1.5" patternUnits="userSpaceOnUse"><path d="M0 .3L.7 .2 1.2 .9 1.8 .8M.5 1.5L.7 1.0 1.1 1.1" stroke="#232622" stroke-opacity=".55" stroke-width=".045" fill="none"/><circle cx=".3" cy=".5" r=".04" fill="#c3b596"/><circle cx="1.3" cy=".25" r=".035" fill="#a19b80"/></pattern><pattern id="rhEarth" width="1.2" height="1.2" patternUnits="userSpaceOnUse"><path d="M.1 .45L.45 .2 .8 .45 .6 .8Z" fill="#352f26" opacity=".3"/><circle cx=".95" cy=".9" r=".055" fill="#a19b79"/><circle cx=".25" cy="1.05" r=".035" fill="#bfb18d"/></pattern><pattern id="rhMetal" width=".55" height=".55" patternUnits="userSpaceOnUse"><path d="M0 0H.55V.55" fill="none" stroke="#232a30" stroke-width=".04"/><circle cx=".12" cy=".12" r=".035" fill="#a3aaa3"/><path d="M.21 .4l.2 -.2" stroke="#a5ada4" stroke-opacity=".5" stroke-width=".04"/></pattern><pattern id="rhTiles" width="1" height="1" patternUnits="userSpaceOnUse"><path d="M0 0H1V1" fill="none" stroke="#353831" stroke-width=".055"/><path d="M.1 .7L.35 .47 .6 .5" stroke="#b5a78b" stroke-opacity=".4" fill="none" stroke-width=".03"/></pattern><pattern id="rhBags" width=".45" height=".45" patternUnits="userSpaceOnUse"><rect width=".43" height=".42" rx=".12" fill="#a18a65" stroke="#514332" stroke-width=".05"/></pattern></defs>';
+ // Extrude the exact playable footprints; no independent visual mesh can
+ // silently block a legal position. Room roofs are omitted so interiors remain visible.
+ for(const t of [...state.terrain].sort((a,b)=>order(a)-order(b))){
+   const [fill,side,pattern]=settings[t.material]||settings.masonry,v=shape(t);
+   const z=t.z??0,base=t.kind==='pit'?0:t.bottom??0,top=projected(v,z),bottom=projected(v,base);
+   html+='<g data-terrain="'+esc(t.id)+'" data-surface="'+(t.kind==='wall'||t.kind==='cover'?base:z)+'"><title>'+esc(t.name)+' · '+z+'″</title>';
+   if(t.kind==='pit')html+='<polygon points="'+pts(bottom)+'" fill="#1c1e1a" stroke="#86795f" stroke-width=".1"/>';
+   if(orbit&&base!==z){
+     const faces=v.map((p,i)=>({i,d:depthOf({x:(p.x+v[(i+1)%v.length].x)/2,y:(p.y+v[(i+1)%v.length].y)/2})})).sort((a,b)=>a.d-b.d);
+     for(const {i} of faces){const j=(i+1)%v.length;
+       html+='<polygon points="'+pts([bottom[i],bottom[j],top[j],top[i]])+'" fill="'+side+'" stroke="#1c201d" stroke-width=".045"/><polygon pointer-events="none" points="'+pts([bottom[i],bottom[j],top[j],top[i]])+'" fill="url(#'+pattern+')" opacity=".6"/>';
+     }
+   }
+   html+='<polygon points="'+pts(top)+'" fill="'+fill+'" stroke="#b6a480" stroke-opacity=".7" stroke-width=".07"/><polygon pointer-events="none" points="'+pts(top)+'" fill="url(#'+pattern+')"/>';
+   if(['platform','pit','floor'].includes(t.kind))html+='<polygon pointer-events="none" points="'+pts(top)+'" fill="url(#grid)" opacity=".58"/>';
+   if(t.bridge)html+='<polyline points="'+pts([top[0],top[1]])+'" fill="none" stroke="#9caaa6" stroke-width=".105"/><polyline points="'+pts([top[2],top[3]])+'" fill="none" stroke="#9caaa6" stroke-width=".105"/>';
+   html+='</g>';
+ }
+ return html;
+}
+function relicMarkers(){
+ return state.relicHunt.relics.map(r=>{
+   const q=project(r),claimed=r.claimedTurn===state.turn,fill=claimed?'#52504a':'#922d22',stroke=claimed?(r.claimedBy==='A'?'#b6e5b9':'#f5baa8'):'#f0c376';
+   return '<g data-relic="'+r.id+'" data-surface="'+r.z+'" '+upright(q.x,q.y)+'><title>Relic '+r.number+' · '+(claimed?'Claimed '+r.claimedBy:'Available')+'</title><circle cx="'+q.x+'" cy="'+q.y+'" r=".65" fill="'+fill+'" stroke="'+stroke+'" stroke-width=".095" '+(r.z<0?'stroke-dasharray=".18 .08"':'')+'/><path pointer-events="none" d="M'+q.x+' '+(q.y-.45)+'l.34 .45 -.34 .45 -.34 -.45z" fill="#ecc98b" stroke="#5e4931" stroke-width=".04"/><text pointer-events="none" x="'+q.x+'" y="'+(q.y+.16)+'" font-size=".49" font-weight="bold" text-anchor="middle" fill="#26251e">'+r.number+'</text></g>';
+ }).join('');
+}
 function scenery(){
- const sites=state.high?G.objectiveControl(state):[];
+ if(state.relicHunt)return relicScenery(); const sites=state.high?G.objectiveControl(state):[];
  let html='';
  const depth=t=>depthOf({x:t.x+t.w/2,y:t.y+t.h/2});
  for(const t of [...state.terrain].sort((a,b)=>orbit?depth(a)-depth(b):a.y+a.h-b.y-b.h)){
@@ -1154,7 +1213,7 @@ function behindTerrain(m){
    const dx=(t.z-m.z)*cam.lift*cam.s,dy=(t.z-m.z)*cam.lift*cam.c;
    const end={x:m.x+dx,y:m.y+dy},r=m.r-1e-6;
    if(G.hitsRect(m,end,t)||G.rectDist(m,t)<r||G.rectDist(end,t)<r)return true;
-   for(const x of [t.x,t.x+t.w])for(const y of [t.y,t.y+t.h]){
+   for(const {x,y} of t.vertices??[{x:t.x,y:t.y},{x:t.x+t.w,y:t.y},{x:t.x,y:t.y+t.h},{x:t.x+t.w,y:t.y+t.h}]){
      const f=((x-m.x)*dx+(y-m.y)*dy)/(dx*dx+dy*dy);
      if(f>0&&f<1&&Math.hypot(x-m.x-f*dx,y-m.y-f*dy)<r)return true;
    }
@@ -1187,7 +1246,7 @@ function figure(m,color,xray=false){
 // Inspection never changes the selected command subject, tool or pending decision.
 function inspection(id){
  const m=state.models.find(x=>x.id===id);
- if(!m||state.deploy||actor()==='shared'||!actor()||state.high&&(!state.high.locked.A||!state.high.locked.B))return false;
+ if(!m||state.relicHunt?.finished||state.deploy||actor()==='shared'||!actor()||state.high&&(!state.high.locked.A||!state.high.locked.B))return false;
  if(!state.pending&&!state.resume&&canAct(m.side)&&(!state.active||state.active===id))return false;
  hudMode();
  inspectedId=id;
@@ -1237,7 +1296,7 @@ function choose(id){
  clearPreview();if(state.resume||state.pending?.stage==='landing')return;menu='';$('profile').parentElement.scrollTop=0;method="safe";selected=id;tool=null;points=[];rulerStart=rulerEnd=null;render();}
 function setTool(t){if(t&&t!=='ruler')hudMode();clearPreview();report('');extend=false;tool=t;points=[];rulerStart=rulerEnd=null;draw();hint();}
 function line(a,b,color,width=.065,dash=''){a=project(a);b=project(b);return '<line x1="'+a.x+'" y1="'+a.y+'" x2="'+b.x+'" y2="'+b.y+'" stroke="'+color+'" stroke-width="'+width+'" '+(dash?'stroke-dasharray="'+dash+'"':'')+'/>';}
-function draw(){clearPreview();if(!state)return;const zone=G.zone(state);let u=me(),s='<defs><pattern id="grid" width="1" height="1" patternUnits="userSpaceOnUse"><path d="M1 0H0V1" fill="none" stroke="#79816d" stroke-width=".035"/></pattern><pattern id="big" width="6" height="6" patternUnits="userSpaceOnUse"><path d="M6 0H0V6" fill="none" stroke="#8b9074" stroke-width=".065"/></pattern><pattern id="wall" width=".6" height=".6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width=".6" height=".6" fill="#514e44"/><rect width=".18" height=".6" fill="#797264"/></pattern><pattern id="rubble" width=".8" height=".8" patternUnits="userSpaceOnUse"><rect width=".8" height=".8" fill="#4c5945"/><circle cx=".18" cy=".2" r=".08" fill="#879477"/><path d="M.4 .6l.2 -.15 .1 .2Z" fill="#65745c"/></pattern></defs><rect width="'+G.W+'" height="'+G.boardHeight(state)+'" fill="'+(state.high?'#52493b':'#30382c')+'"/><rect width="'+G.W+'" height="'+G.boardHeight(state)+'" fill="url(#grid)"/><rect width="'+G.W+'" height="'+G.boardHeight(state)+'" fill="url(#big)"/><rect x="0" y="0" width="'+zone+'" height="'+G.boardHeight(state)+'" fill="#63906a" opacity=".12"/><rect x="'+(G.W-zone)+'" y="0" width="'+zone+'" height="'+G.boardHeight(state)+'" fill="#b1655b" opacity=".12"/>';
+function draw(){clearPreview();if(!state)return;const zone=G.zone(state);let u=me(),s='<defs><pattern id="grid" width="1" height="1" patternUnits="userSpaceOnUse"><path d="M1 0H0V1" fill="none" stroke="#79816d" stroke-width=".035"/></pattern><pattern id="big" width="6" height="6" patternUnits="userSpaceOnUse"><path d="M6 0H0V6" fill="none" stroke="#8b9074" stroke-width=".065"/></pattern><pattern id="wall" width=".6" height=".6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width=".6" height=".6" fill="#514e44"/><rect width=".18" height=".6" fill="#797264"/></pattern><pattern id="rubble" width=".8" height=".8" patternUnits="userSpaceOnUse"><rect width=".8" height=".8" fill="#4c5945"/><circle cx=".18" cy=".2" r=".08" fill="#879477"/><path d="M.4 .6l.2 -.15 .1 .2Z" fill="#65745c"/></pattern></defs><rect width="'+G.W+'" height="'+G.boardHeight(state)+'" fill="'+(state.high||state.relicHunt?'#52493b':'#30382c')+'"/><rect width="'+G.W+'" height="'+G.boardHeight(state)+'" fill="url(#grid)"/><rect width="'+G.W+'" height="'+G.boardHeight(state)+'" fill="url(#big)"/><rect x="0" y="0" width="'+zone+'" height="'+G.boardHeight(state)+'" fill="#63906a" opacity=".12"/><rect x="'+(G.W-zone)+'" y="0" width="'+zone+'" height="'+G.boardHeight(state)+'" fill="#b1655b" opacity=".12"/>';
 
  if(orbit){
    cam=camera();
@@ -1249,6 +1308,7 @@ function draw(){clearPreview();if(!state)return;const zone=G.zone(state);let u=m
  s+='<rect pointer-events="none" x="'+x+'" width="'+zone+'" height="'+G.boardHeight(state)+'" fill="'+color+'" fill-opacity="'+(side===state.deploy?.14:.04)+'" stroke="'+color+'" stroke-width=".1" stroke-dasharray=".32 .14"/><text '+upright(x+zone/2,1)+' x="'+(x+zone/2)+'" y="1" font-size=".61" text-anchor="middle" fill="'+color+'">'+band(side)+'</text>';
  }
  s+=scenery();
+ if(state.relicHunt)s+=relicMarkers();
  if(!state.deploy)for(const m of state.models.filter(G.cleric)){
    const q=project(m);
    s+='<circle data-onward="'+esc(m.id)+'" pointer-events="none" cx="'+q.x+'" cy="'+q.y+'" r="'+(8+m.r)+'" fill="none" stroke="#95d6dc" stroke-opacity=".54" stroke-dasharray=".22 .20" stroke-width=".065"/>';
@@ -1595,7 +1655,7 @@ document.addEventListener('pointercancel',e=>{
 function deployment(u){
  if(draft&&(draft.id!==selected||draft.rev!==state.rev||!reservePick(selected)))draft=null;
  const a=state.deploy,chooser=canAct(a);
- const title=state.high?'The High Ground':'Five Heights',zone=G.zone(state);
+ const title=state.relicHunt?'Relic Hunt':state.high?'The High Ground':'Five Heights',zone=G.zone(state);
  $('turn').textContent=title+' · '+bandName(a)+' deploys';
  const left=state.cap-spent(a),strip=$('reserves');
  $('budget').innerHTML='<b class="side'+a+'">'+band(a)+'</b><small>'+spent(a)+' / '+state.cap+'D<br>'+left+'D left</small>';
@@ -1614,7 +1674,7 @@ function deployment(u){
  });
  $('profile').innerHTML='<h2 class="side'+a+'">'+band(a)+' · '+(a==='A'?'Left':'Right')+' zone</h2>'+
  (chooser?'Drag from the tray or select and click in your zone. Adjust the gold base before confirming.':'Waiting for '+band(a)+' to deploy.')+
- (!state.models.length&&chooser?'<p><button id="scenario">Switch to '+(state.high?'Five Heights':'The High Ground')+'</button><button id="limit">'+(state.cap===700?'Use full rosters (1,000D)':'Use 700D cap')+'</button></p>':'')+
+ (!state.models.length&&chooser?'<p><button id="scenario">Switch to '+(state.high?'Five Heights':'The High Ground')+'</button>'+(state.relicHunt?'':'<button id="relicScenario">Relic Hunt</button>')+'<button id="limit">'+(state.cap===700?'Use full rosters (1,000D)':'Use 700D cap')+'</button></p>':'')+
  (reservePick(selected)?'<div id="draftButtons"><button class="primary" id="confirmDeploy">Confirm placement</button><button id="clearDeploy">Clear</button></div>':'')+
  (u?'<h3>'+esc(u.name)+'</h3>'+card(u):'')+
  (chooser&&state.models.some(m=>m.side===a)?'<button id="finish" class="wide">Finish deploying '+band(a)+'</button>':'');
@@ -1626,6 +1686,7 @@ function deployment(u){
    $('clearDeploy').onclick=()=>{draft=null;report('');paintDraft();};
  }
  if($('scenario'))$('scenario').onclick=()=>cmd({type:'scenario'});
+ if($('relicScenario'))$('relicScenario').onclick=()=>cmd({type:'scenario',scenario:'relic-hunt'});
  if($('limit'))$('limit').onclick=()=>cmd({type:'limit',cap:state.cap===700?1000:700});
  if($('finish'))$('finish').onclick=()=>{if(draft)return report('Confirm or clear your placement first.');if(confirm('Leave all remaining models in reserve for this battle?'))cmd({type:'finishDeployment'});};
  $('targets').hidden=true;
@@ -1637,7 +1698,7 @@ let guided=true;
 try{guided=localStorage.getItem('trench.guide')!=='off';}catch{}
 function lesson(){
  const h=state.high,u=me(),active=state.models.find(m=>m.id===state.active);
- const goal=h?'Hold numbered platforms for 2 victory points each turn.':'Agree on objective scoring with your opponent.';
+ const goal=state.relicHunt?'Claim available relics with a Success Roll.':h?'Hold numbered platforms for 2 victory points each turn.':'Agree on objective scoring with your opponent.';
  if(state.deploy){
    const side=state.deploy;
    if(!canAct(side))return ['Waiting for '+bandName(side),goal+' You can inspect their models while they place one model.'];
@@ -1771,7 +1832,7 @@ function render(){
 let selectedWeapon;
 function renderPanels(){
  if(!state)return;
- const battle=!state.deploy&&(!state.high||(!state.high.finished&&state.high.locked.A&&state.high.locked.B));
+ const battle=!state.deploy&&!state.relicHunt?.finished&&(!state.high||(!state.high.finished&&state.high.locked.A&&state.high.locked.B));
  $('deployTray').hidden=!state.deploy;
  if(!state.deploy)$('reserves').innerHTML='';
  $('bands').hidden=!battle;
@@ -1784,6 +1845,12 @@ function renderPanels(){
  }
  if($('targets').parentElement!==$('profile').parentElement)$('profile').after($('targets'));renderScore();$('targets').hidden=false;let u=me();$('undo').disabled=!state.undoDepth||!!state.undoRequest;$('undo').title=state.undoLabel?'Undo '+state.undoLabel:'Nothing to undo';$('turn').textContent='Turn '+state.turn;$('lastRoll').disabled=!state.lastRoll;document.body.classList.toggle('deploying',!!state.deploy);
  if(state.deploy)return deployment(u);
+ if(state.relicHunt?.finished){
+   const r=state.relicHunt.finished;
+   $('turn').textContent='Relic Hunt · final result';
+   $('profile').innerHTML='<h2>'+(r.winner?band(r.winner)+' wins':'Draw')+'</h2><p>Final score · '+state.scores.A.points+' – '+state.scores.B.points+' VP</p><small>Undo the last turn to revise the result.</small>';
+   $('targets').hidden=true;draw();return;
+ }
  if(state.high&&(state.high.finished||!state.high.locked.A||!state.high.locked.B))return scenarioPause();
  if(state.pending?.stage==='landing'){
    $('targets').hidden=true;
@@ -1797,7 +1864,7 @@ function renderPanels(){
    draw();hint();return;
  }
  $('nextTurn').disabled=!!state.active;
- $('nextTurn').textContent=state.high?(state.turn===5?'Score final turn':'Score turn '+state.turn):'Next turn';
+ $('nextTurn').textContent=state.high?(state.turn===5?'Score final turn':'Score turn '+state.turn):state.relicHunt&&state.turn===5?'Finish Relic Hunt':'Next turn';
  $('nextTurn').onclick=scoreTurn;
  const manualOpen=$('manualTools')?.open&&$('manualTools').dataset.modelId===u?.id;
  if(!u){$('profile').innerHTML='<h2>Selected model</h2><p class="muted">Select a model to inspect its actions.</p>';$('targets').innerHTML='<h2>Targets</h2><small>Select a model to check LOS.</small>';}else{let active=state.active===u.id,owns=canAct(u.side),live=u.status!=='Out',ready=u.status==='Ready',free=owns&&active&&live&&!u.dashReady,noMove=!u.spent.includes('Retreat')&&!u.spent.includes('Move')&&!u.spent.includes('Charge'),noDash=!G.blockedMove(u)&&!u.spent.includes('Dash'),disabled=x=>x?'':'disabled';
@@ -1821,6 +1888,11 @@ function renderPanels(){
    '<div class="stack manual"><div class="row"><button id="risk" '+disabled(free)+'>Risky action</button><button id="check" '+disabled(free)+'>Success action</button></div><small>Use for agreed corrections. Manual place ignores movement cost. The whole base must fit.</small><div class="stack"><div class="row"><button id="place"  '+disabled(live&&!u.dashReady&&canAct(u.side))+'>Manual place</button><button id="bloodMinus">− blood</button><button id="bloodPlus">+ blood</button></div><div class="row"><button id="blessMinus">− blessing</button><button id="blessPlus">+ blessing</button></div><select id="status">'+['Ready','Down','Out'].map(v=>'<option '+(u.status===v?'selected':'')+'>'+v+'</option>').join('')+'</select><details><summary>Edit profile</summary><div class="stack"><input id="editName" value="'+esc(u.name)+'"><div class="formgrid">'+[['Move (in)','editMove',u.m,.5],['Weapon range (in)','editRange',u.range,.5],['Base radius (in)','editRadius',u.r,.01],['Body height (in)','editHeight',u.bodyHeight,.1],['Ranged dice','editRanged',u.ranged,1],['Armour (0–3)','editArmour',u.armour,1]].map(([l,id,v,step])=>'<label>'+l+'<input id="'+id+'" type="number" step="'+step+'" value="'+v+'"></label>').join('')+'</div><label><input id="editTough" type="checkbox" '+(u.tough?'checked':'')+'> Tough</label><label><input id="editToughUsed" type="checkbox" '+(u.toughUsed?'checked':'')+'> Tough used</label><button id="saveEdit">Save profile</button><button id="remove" class="danger">Remove model</button></div></details></div>'+guide+'</div></details></div>'+(active?activate:'');
  syncLayout();
  const action=(type,extra={})=>cmd({type,id:u.id,...extra});
+ if(state.relicHunt&&active){
+   const claims=state.relicHunt.relics.filter(r=>G.relicReach(u,r,state)&&!u.spent.includes('Relic '+r.number));
+   if(claims.length)$('hudQuick').insertAdjacentHTML('beforeend','<div class="stack">'+claims.map(r=>'<button data-claim="'+r.id+'" '+disabled(free&&ready&&!state.pending&&!state.resume)+'>'+ 'Claim relic '+r.number+' · '+(state.turn>3?2:1)+' VP</button>').join('')+'</div>');
+   $('hudQuick').querySelectorAll('[data-claim]').forEach(b=>b.onclick=()=>{setTool(null);action('claimRelic',{relic:b.dataset.claim});});
+ }
  $('activate').onclick=()=>{if(!active)return activateModel(u.id);setTool(null);return action('end');};
  if(active)$('dash').onclick=()=>{setTool(null);action('dash',{mod:mod(),boost:!!$('engineBoost')?.checked});};
  $('risk').onclick=()=>{let label=prompt('What risky action are you attempting?','Special action');if(label?.trim()){setTool(null);action('manualRisky',{label,mod:mod()});}};$('check').onclick=()=>{let label=prompt('What success action are you attempting?','Special action');if(label?.trim()){setTool(null);action('manualCheck',{label,mod:mod()});}};if($('skipDash'))$('skipDash').onclick=()=>{setTool(null);action('skipDash');};$('place').onclick=()=>setTool('place');$('bloodMinus').onclick=()=>action('blood',{delta:-1});$('bloodPlus').onclick=()=>action('blood',{delta:1});$('blessMinus').onclick=()=>action('blessing',{delta:-1});$('blessPlus').onclick=()=>action('blessing',{delta:1});$('status').onchange=e=>action('status',{status:e.target.value});$('saveEdit').onclick=()=>action('edit',{name:$('editName').value,m:Number($('editMove').value),range:Number($('editRange').value),r:Number($('editRadius').value),bodyHeight:Number($('editHeight').value),ranged:Number($('editRanged').value),armour:Number($('editArmour').value),tough:$('editTough').checked,toughUsed:$('editToughUsed').checked});$('remove').onclick=()=>{if(confirm('Remove '+u.name+'?'))action('remove');};
@@ -2163,7 +2235,7 @@ function clearPreview(){
 function movementAction(){
  if(inspectedId)return;
  const u=me();
- if(!state||state.high?.finished||state.deploy||state.pending||state.undoRequest||shownResult||
+ if(!state||state.high?.finished||state.relicHunt?.finished||state.deploy||state.pending||state.undoRequest||shownResult||
     !u||u.id!==state.active||!canAct(u.side)||u.status!=='Ready')return;
  if(state.resume)return state.resume.action;
  if(tool&&!['Move','Dash','Disengage'].includes(tool))return;
@@ -2483,6 +2555,11 @@ $('board').onclick=async e=>{if(!state||state.undoRequest||shownResult||orbit&&e
    landingPick={...q,z:target.z,key:state.pending.key};report('');draw();hint();return;
  }
  const tokenId=e.target.closest('[data-model]')?.dataset.model;
+ const relicId=e.target.closest('[data-relic]')?.dataset.relic;
+ if(relicId&&!tool&&!state.deploy&&!state.pending&&!state.resume&&!busy){
+   const claim=document.querySelector('[data-claim="'+relicId+'"]');
+   if(claim&&!claim.disabled){claim.click();return;}
+ }
  if(!tool&&tokenId&&inspection(tokenId))return;
  if(state.pending)return;
  if(busy)return;

@@ -1,27 +1,76 @@
 (function(root,factory){const api=factory(typeof module==='object'?require('./glossary.js'):root.RuleGlossary);if(typeof module==='object')module.exports=api;else root.Geometry=api;})(typeof globalThis!=='undefined'?globalThis:this,glossary=>{
  const W=48,H=48,EPS=1e-8,dist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y),clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
- const boardHeight=s=>s.high?36:H,zone=s=>s.high?10:6;
+ const boardHeight=s=>s.relicHunt?.height??(s.high?36:H),zone=s=>s.relicHunt?.zone??(s.high?10:6);
  const lookoutAt=(p,s)=>s.terrain.some(t=>t.lookout&&inside(p,t)&&level(p,s)===t.z);
  const ledgePiece=t=>t.kind==='platform'&&(t.z===3||t.z===6);
  const contact=.35;
- const inside=(p,t)=>p.x>=t.x-EPS&&p.x<=t.x+t.w+EPS&&p.y>=t.y-EPS&&p.y<=t.y+t.h+EPS;
- const rectDist=(p,t)=>Math.hypot(p.x-clamp(p.x,t.x,t.x+t.w),p.y-clamp(p.y,t.y,t.y+t.h));
+ const inBounds=(p,t)=>p.x>=t.x-EPS&&p.x<=t.x+t.w+EPS&&p.y>=t.y-EPS&&p.y<=t.y+t.h+EPS;
+ const segmentDist=(p,a,b)=>{const dx=b.x-a.x,dy=b.y-a.y,f=clamp(((p.x-a.x)*dx+(p.y-a.y)*dy)/(dx*dx+dy*dy||1),0,1);return Math.hypot(p.x-a.x-f*dx,p.y-a.y-f*dy);};
+ const edgeDist=(p,t)=>t.vertices?Math.min(...t.vertices.map((a,i)=>segmentDist(p,a,t.vertices[(i+1)%t.vertices.length]))):Math.min(p.x-t.x,t.x+t.w-p.x,p.y-t.y,t.y+t.h-p.y);
+ function inside(p,t){
+   if(!inBounds(p,t))return false;
+   if(!t.vertices)return true;
+   let hit=false;
+   for(let i=0,j=t.vertices.length-1;i<t.vertices.length;j=i++){
+     const a=t.vertices[j],b=t.vertices[i];
+     if(segmentDist(p,a,b)<EPS)return true;
+     if((a.y>p.y)!==(b.y>p.y)&&p.x<(b.x-a.x)*(p.y-a.y)/(b.y-a.y)+a.x)hit=!hit;
+   }
+   return hit;
+ }
+ const rectDist=(p,t)=>inside(p,t)?0:t.vertices?edgeDist(p,t):Math.hypot(p.x-clamp(p.x,t.x,t.x+t.w),p.y-clamp(p.y,t.y,t.y+t.h));
  const circleRect=(p,r,t)=>rectDist(p,t)<r-EPS;
- const surface=(p,s)=>Math.max(0,...s.terrain.filter(t=>t.kind==='platform'&&inside(p,t)).map(t=>t.z||0));
+ const ground=(p,s)=>Math.min(0,...s.terrain.filter(t=>t.kind==='pit'&&inside(p,t)).map(t=>t.z));
+ const surface=(p,s)=>Math.max(ground(p,s),...s.terrain.filter(t=>t.kind==='platform'&&inside(p,t)).map(t=>t.z||0));
  const level=(u,s)=>Number.isFinite(u.z)?u.z:surface(u,s);
  const height=u=>u.status==='Down'?Math.min(u.bodyHeight||1.5,.35):u.bodyHeight||1.5;
  const baseRange=(a,b,s)=>Math.hypot(Math.max(0,dist(a,b)-a.r-b.r),s?level(a,s)-level(b,s):(a.z||0)-(b.z||0));
- function clip(a,b,t){let lo=0,hi=1;for(const [p,d,min,max] of [[a.x,b.x-a.x,t.x,t.x+t.w],[a.y,b.y-a.y,t.y,t.y+t.h]]){if(Math.abs(d)<EPS){if(p<min||p>max)return null;}else{let x=(min-p)/d,y=(max-p)/d;if(x>y)[x,y]=[y,x];lo=Math.max(lo,x);hi=Math.min(hi,y);if(lo>hi)return null;}}return [lo,hi];}
+ function rectClip(a,b,t){let lo=0,hi=1;for(const [p,d,min,max] of [[a.x,b.x-a.x,t.x,t.x+t.w],[a.y,b.y-a.y,t.y,t.y+t.h]]){if(Math.abs(d)<EPS){if(p<min||p>max)return null;}else{let x=(min-p)/d,y=(max-p)/d;if(x>y)[x,y]=[y,x];lo=Math.max(lo,x);hi=Math.min(hi,y);if(lo>hi)return null;}}return [lo,hi];}
+ function intervals(a,b,t){
+   const box=rectClip(a,b,t);
+   if(!box)return [];
+   if(!t.vertices)return [box];
+   const dx=b.x-a.x,dy=b.y-a.y,ts=[0,1];
+   for(let i=0;i<t.vertices.length;i++){
+     const p=t.vertices[i],q=t.vertices[(i+1)%t.vertices.length],ex=q.x-p.x,ey=q.y-p.y;
+     const cross=dx*ey-dy*ex;
+     if(Math.abs(cross)<EPS)continue;
+     const x=p.x-a.x,y=p.y-a.y,f=(x*ey-y*ex)/cross,g=(x*dy-y*dx)/cross;
+     if(f>=-EPS&&f<=1+EPS&&g>=-EPS&&g<=1+EPS)ts.push(clamp(f,0,1));
+   }
+   ts.sort((x,y)=>x-y);
+   const out=[];
+   for(let i=1;i<ts.length;i++){
+     if(ts[i]-ts[i-1]<EPS)continue;
+     const f=(ts[i]+ts[i-1])/2;
+     if(inside({x:a.x+f*dx,y:a.y+f*dy},t))out.push([ts[i-1],ts[i]]);
+   }
+   if(!out.length&&inside(a,t)&&inside(b,t))out.push([0,1]);
+   return out;
+ }
+ const clip=(a,b,t)=>{const parts=intervals(a,b,t);return parts.length?[parts[0][0],parts.at(-1)[1]]:null;};
  const hitsRect=(a,b,t)=>!!clip(a,b,t);
- function rayBlocked(a,b,t){if(!t.opaque)return false;const hit=clip(a,b,t);if(!hit)return false;const [lo,hi]=hit;const z1=a.z+(b.z-a.z)*lo,z2=a.z+(b.z-a.z)*hi;const bottom=t.kind==='platform'?0:t.bottom||0;const top=t.z??99;return Math.min(z1,z2)<top-EPS&&Math.max(z1,z2)>bottom+EPS;}
+ function rayBlocked(a,b,t){if(!t.opaque)return false;const bottom=t.bottom??0,top=t.z??99;return intervals(a,b,t).some(([lo,hi])=>{const z1=a.z+(b.z-a.z)*lo,z2=a.z+(b.z-a.z)*hi;return Math.min(z1,z2)<top-EPS&&Math.max(z1,z2)>bottom+EPS;});}
+ // Below-grade sight is blocked by the actual ground around the depression.
+ function groundBlocked(a,b,s){
+   if(!s.relicHunt||Math.min(a.z,b.z)>=0)return false;
+   const cuts=[0,1,...s.terrain.filter(t=>t.kind==='pit').flatMap(t=>intervals(a,b,t).flat())];
+   cuts.sort((a,b)=>a-b);
+   for(let i=1;i<cuts.length;i++){
+     const start=cuts[i-1],end=cuts[i],mid=(start+end)/2;
+     if(end-start<EPS)continue;
+     if(Math.min(a.z+(b.z-a.z)*start,a.z+(b.z-a.z)*end)<ground(at(a,b,mid),s)-EPS)return true;
+   }
+   return false;
+ }
  function visibility(a,b,s){if(a.id===b.id||b.status==='Out'||a.status==='Out')return {visible:false,clear:0,total:0,cover:false};const eye={x:a.x,y:a.y,z:level(a,s)+height(a)*.85};const samples=[];for(let f of [.22,.55,.9]){samples.push({x:b.x,y:b.y,z:level(b,s)+height(b)*f});for(let k=0;k<12;k++){let angle=k*Math.PI/6;samples.push({x:b.x+Math.cos(angle)*b.r*.7,y:b.y+Math.sin(angle)*b.r*.7,z:level(b,s)+height(b)*f});}}
  const blockers=s.terrain.filter(t=>t.opaque);
  // Solid raised blocks use a single eye-to-upper-body ray. Only low obstacles give cover.
  const eyeOffset=level(a,s)>level(b,s)?Math.min(.5*a.r,dist(a,b)*.5):0;
  const frontEye={...eye,...at(a,b,eyeOffset/Math.max(EPS,dist(a,b)))};
- if(blockers.some(t=>t.kind==='platform'&&rayBlocked(frontEye,{x:b.x,y:b.y,z:level(b,s)+height(b)*.9},t)))
+ if(groundBlocked(frontEye,{x:b.x,y:b.y,z:level(b,s)+height(b)*.9},s)||blockers.some(t=>t.kind==='platform'&&rayBlocked(frontEye,{x:b.x,y:b.y,z:level(b,s)+height(b)*.9},t)))
    return {visible:false,clear:0,total:samples.length,cover:false};
- const low=blockers.filter(t=>t.kind!=='platform');let clear=samples.filter(p=>!low.some(t=>rayBlocked(eye,p,t))).length;
+ const low=blockers.filter(t=>t.kind!=='platform');let clear=samples.filter(p=>!groundBlocked(eye,p,s)&&!low.some(t=>rayBlocked(eye,p,t))).length;
  const terrainCover=clear>0&&clear<samples.length&&low.some(t=>{
  const z=t.z??99;const hit=clip(a,b,t);return hit&&hit[0]<1-EPS&&hit[1]>EPS&&t.cover!==false&&z-level(b,s)>=.5-EPS&&Math.max(t.w,t.h)>=2*b.r-EPS&&rectDist(b,t)<=b.r+.10&&samples.some(p=>rayBlocked(eye,p,t));});
  return {visible:clear>0,clear,total:samples.length,cover:terrainCover||clear>0&&!!(b.dugIn||b.fortified)};
@@ -29,13 +78,26 @@
  function valid(p,u,s){let z=surface(p,s);return p.x>=u.r&&p.x<=W-u.r&&p.y>=u.r&&p.y<=boardHeight(s)-u.r&&!s.terrain.some(t=>t.solid&&t.kind!=='platform'&&(t.z??99)>z+EPS&&(t.bottom||0)<z+height(u)&&circleRect(p,u.r,t))&&!s.models.some(v=>v.id!==u.id&&v.status!=='Out'&&Math.abs(z-level(v,s))<Math.max(height(v),height(u))&&dist(p,v)<u.r+v.r-EPS);}
  const enemies=(u,s)=>s.models.filter(v=>v.side!==u.side&&v.status!=='Out');
  const engagedWith=(u,s)=>u.status==='Out'?[]:enemies(u,s).filter(v=>baseRange(u,v,s)<=1+EPS);
- const supported=(p,u,s)=>!s.terrain.some(t=>ledgePiece(t)&&
+ // Relic Hunt permits at most a base radius of overhang: an elevated
+ // base's centre must be on a walkable surface, and its rim cannot penetrate
+ // a taller structure. Ground and below-grade bases retain full support.
+ function relicSupported(p,u,s){
+   const z=surface(p,s),r=u.r;
+   if(s.terrain.some(t=>t.kind==='platform'&&t.z>z+1+EPS&&!t.bridge&&circleRect(p,r,t)))return false;
+   if(z>0)return true;
+   const pit=s.terrain.find(t=>t.kind==='pit'&&inside(p,t));
+   if(pit)return edgeDist(p,pit)>=r-EPS;
+   return !s.terrain.some(t=>t.kind==='pit'&&circleRect(p,r,t));
+ }
+ const supported=(p,u,s)=>s.relicHunt?relicSupported(p,u,s):!s.terrain.some(t=>ledgePiece(t)&&
     (inside(p,t)? Math.min(p.x-t.x,p.y-t.y,t.x+t.w-p.x,t.y+t.h-p.y)<u.r-EPS:circleRect(p,u.r,t)));
  const at=(a,b,f)=>({x:a.x+(b.x-a.x)*f,y:a.y+(b.y-a.y)*f});
  // Transit may cross allies and low cover. A resting base needs a single
  // supporting surface and must clear every occupied footprint.
  function finalPosition(p,u,s){
    const z=surface(p,s);
+   if(s.relicHunt)return Number.isFinite(p.x)&&Number.isFinite(p.y)&&(p.z===undefined||p.z===z)&&valid(p,u,s)&&supported(p,u,s)&&
+     !s.terrain.some(t=>t.kind==='cover'&&t.z>z&&t.bottom<=z+height(u)&&circleRect(p,u.r,t));
    return Number.isFinite(p.x)&&Number.isFinite(p.y)&&(p.z===undefined||p.z===z)&&valid(p,u,s)&&
      !s.terrain.some(t=>{
        if(t.kind==='cover')return t.z>z&&circleRect(p,u.r,t);
@@ -108,7 +170,7 @@
  // Clamp near misses to a walkable edge and route shallow corner cuts around it.
  function edgeRoute(u,points,s,mode){
    if(!s.cap||mode==='charge'||mode==='flatCharge')return points;
-   const blocks=s.terrain.filter(t=>ledgePiece(t));
+   const blocks=s.terrain.filter(t=>ledgePiece(t)&&!t.vertices);
    const out=[];let start=u;
    const r=u.r+.001,margin=.18;
    for(const point of points){
@@ -151,7 +213,21 @@
    }
    return out;
  }
+ function relicDrops(u,s,retreat){
+   if(retreat!==!!engagedWith(u,s).length)return [];
+   const out=[],budget=reach(u);
+   for(let i=0;i<16;i++){
+     const angle=i*Math.PI/8,point={x:clamp(u.x+Math.cos(angle)*(budget+2*u.r),u.r,W-u.r),y:clamp(u.y+Math.sin(angle)*(budget+2*u.r),u.r,boardHeight(s)-u.r)};
+     const method=retreat?'safe':'risk',p=planMove(u,[point],budget,s,method,false,retreat?'retreatCross':'walk'),c=p.crossing;
+     if(!c||c.up||engagedWith({...u,...c.landing},s).length)continue;
+     if(out.some(x=>dist(x.landing,c.landing)<.5))continue;
+     out.push({name:'Edge '+(i+1),landing:c.landing,cost:budget-c.remaining-c.price,used:budget-c.remaining,path:[u,c.before,c.landing]});
+   }
+   return out.sort((a,b)=>a.cost-b.cost);
+ }
+ function relicReach(m,r,s){return r.claimedTurn!==s.turn&&baseRange(m,{...r,r:0},s)<=1+EPS&&visibility(m,{...r,id:r.id,r:0,bodyHeight:.4,status:'Ready'},s).visible;}
  function jumps(u,s){
+   if(s.relicHunt)return relicDrops(u,s,false);
    const t=s.terrain.find(t=>ledgePiece(t)&&inside(u,t)&&level(u,s)===t.z);
    if(!t||!s.cap||engagedWith(u,s).length)return [];
    const options=[],budget=reach(u);
@@ -182,8 +258,8 @@
    const approach=planMove(u,points,budget,s,method),c=approach.crossing;
    if(!c?.up)return null;
    const dest=points.at(-1),top=s.terrain.find(t=>t.kind==='platform'&&inside(c.landing,t)&&inside(dest,t)&&ledgePiece(t));
-   if(!top)return null;
-   const goal={x:clamp(dest.x,top.x+u.r,top.x+top.w-u.r),y:clamp(dest.y,top.y+u.r,top.y+top.h-u.r)};
+   if(!top&&!s.relicHunt)return null;
+   const goal=s.relicHunt?dest:{x:clamp(dest.x,top.x+u.r,top.x+top.w-u.r),y:clamp(dest.y,top.y+u.r,top.y+top.h-u.r)};
    const walk=planMove({...u,...c.landing},[goal],c.remaining,s,'safe',true);
    const end={x:walk.x,y:walk.y,z:walk.z};
    const remaining=Math.max(0,c.remaining-walk.used);
@@ -202,6 +278,7 @@
  // A Retreat may leave the zones it started in. Pay the applicable descent price
  // in addition to any travel to the lip. Both endpoints must fit.
  function retreatDrops(u,s){
+   if(s.relicHunt)return relicDrops(u,s,true);
    const t=s.terrain.find(t=>t.kind==='platform'&&inside(u,t)&&u.z===t.z&&ledgePiece(t));
    const budget=reach(u),options=[];
    const price=t?.lookout?3:6;
@@ -310,7 +387,7 @@
  }
  function planMove(u,points,budget,s,method='safe',askUp=false,mode='walk'){
    // Recover slightly overhanging placements before testing the first step.
-   if(s.cap&&u.z>0&&!supported(u,u,s)){
+   if(s.cap&&!s.relicHunt&&u.z>0&&!supported(u,u,s)){
      const t=s.terrain.find(t=>t.kind==='platform'&&inside(u,t)&&ledgePiece(t));
      if(t){
        const q={...u,x:clamp(u.x,t.x+u.r,t.x+t.w-u.r),y:clamp(u.y,t.y+u.r,t.y+t.h-u.r)};
@@ -320,7 +397,7 @@
    const engaged=engagedWith(u,s),other=enemies(u,s).filter(v=>!engaged.includes(v));
    // Legacy edge placements can be slightly overhung or overlapping.
    // Let the base slide parallel to the edge until it can sit fully on top.
-   const recovering=mode==='retreat'&&u.z>0&&!supported(u,u,s);
+   const recovering=!s.relicHunt&&mode==='retreat'&&u.z>0&&!supported(u,u,s);
    const touching=mode.startsWith('retreat')?engaged.filter(v=>dist(u,v)<u.r+v.r-EPS):[];
    const transit={...s,models:enemies(u,s).filter(v=>!touching.includes(v))};
    let p={x:u.x,y:u.y,z:level(u,s)},used=0,path=[p],crossing=null,ledge=null;
@@ -343,7 +420,34 @@
      const origin=p,n=Math.ceil(d/.025);
      for(let i=1;i<=n;i++){
        let next=at(origin,target,i/n);next.z=surface(next,s);
-       const edge=s.cap&&s.terrain.find(t=>ledgePiece(t)&&
+       if(s.relicHunt){
+         // Keep the existing shared 6″/3″ ledge budget and pending-roll result,
+         // but locate a real supported landing along the requested route.
+         const supportedNext=supported(next,u,s);
+         const dz=next.z-p.z;
+         if(!supportedNext||Math.abs(dz)>1+EPS){
+           const dx=(target.x-origin.x)/d,dy=(target.y-origin.y)/d;
+           let landing=null;
+           for(let step=.025;step<=2*u.r+.30;step+=.025){
+             const q={x:next.x+dx*step,y:next.y+dy*step};q.z=surface(q,s);
+             if(q.z===p.z||!finalPosition(q,u,s)||!clear(q))continue;
+             if(s.terrain.some(t=>t.solid&&t.z>Math.max(p.z,q.z)+EPS&&(t.bottom??0)<Math.max(p.z,q.z)+height(u)&&hitsRect(p,q,t)))continue;
+             landing=q;break;
+           }
+           if(!landing){reason='Base needs a clear supported landing';break outer;}
+           const up=landing.z>p.z,risky=method==='risk',price=up?(risky?3:6):method==='drop'||risky?0:6;
+           if(crossing||mode==='retreat'||mode==='flatCharge'){reason='Elevation boundary';break outer;}
+           if(askUp){ledge={up,lookout:false,remaining:Math.max(0,budget-used)};reason='Stop at ledge';break outer;}
+           if(used+price>budget+EPS){reason='Stop at ledge · need '+price+'″';break outer;}
+           // Only a short ledge crossing is exempt from horizontal travel.
+           crossing={up,risky,lookout:false,before:p,landing,price,remaining:Math.max(0,budget-used-price)};
+           used+=price;p=landing;path.push(p);save();
+           if(mode==='retreatForced'&&risky){reason='Stop for check';break outer;}
+           if((target.x-p.x)*dx+(target.y-p.y)*dy>EPS){const j=route.indexOf(target);route.splice(j+1,0,{...target});}
+           continue outer;
+         }
+       }
+       const edge=!s.relicHunt&&s.cap&&s.terrain.find(t=>ledgePiece(t)&&
          (p.z===0?circleRect(next,u.r,t):inside(p,t)&&(!inside(next,t)||(!supported(next,u,s)&&!(recovering&&!supported(p,u,s))))));
        if(edge){
          const t=edge,r=u.r;
@@ -795,7 +899,7 @@
        return dist(at(a,q,t),e)<=a.r+e.r+1+EPS;
      }))||ranked[0]||point;
    }
-   if(s.cap&&level(a,s)===0&&level(b,s)===0)return groundCharge(a,b,point,route,budget);
+   if(s.cap&&!s.relicHunt&&level(a,s)===0&&level(b,s)===0)return groundCharge(a,b,point,route,budget);
    let plan=planMove(a,[point],budget,route,method,false,'charge');
    if(s.high&&!lookoutAt(a,s)&&a.z>b.z&&plan.z===b.z&&baseRange({...a,...plan},b,s)<=1+EPS){
      plan.crossing={up:false,risky:true,dive:true,before:{x:a.x,y:a.y,z:a.z},landing:{x:plan.x,y:plan.y,z:plan.z},price:0};
@@ -852,13 +956,14 @@ function deploymentSpot(m,s,click){
     for(const X of i?[preferred-i/100,preferred+i/100]:[preferred]){
       if(X<(left?r:front)||X>(left?front:W-r))continue;
       const ys=[Y,r,boardHeight(s)-r];
+      if(s.relicHunt)for(let j=0;j<Math.ceil(boardHeight(s)*4);j++)ys.push(j/4);
       for(const t of s.terrain)if(t.kind==='platform'||t.solid||t.kind==='cover')ys.push(t.y-r,t.y+t.h+r,t.y+r,t.y+t.h-r);
       for(const v of s.models){
         const h2=(r+v.r)**2-(X-v.x)**2;
         if(h2>0)ys.push(v.y-Math.sqrt(h2),v.y+Math.sqrt(h2));
       }
       for(const cy of ys){
-        const p={x:X,y:cy,z},d=dist(p,click);
+        const p={x:X,y:cy,z:s.relicHunt?surface({x:X,y:cy},s):z},d=dist(p,click);
         if(d<distance&&finalPosition(p,m,s)){distance=d;best=p;}
       }
     }
@@ -867,5 +972,5 @@ function deploymentSpot(m,s,click){
   if(!best)throw Error('No open space in this deployment zone.');
   return best;
 }
- return {cleric,onward,pathExempt,directedDash,supportRoutes,moraleCount,morale,partner,noRetreat,bathPrice,openGround,equipped,shockCharge,specialAvailable,fearPenalty,treatmentOptions,hasKeyword,scatterPoints,blastTargets,gloryHound,dogGlory,isDog,harnessItem,loadout,shooting,available,capped,glossary,finalPosition,sorrowPath,placementSnap,elements,traits,elementsFor,negates,hasTrait,heavy,blockedShot,blockedMove,hands,mountTraits,music,threatRange,instrumentSource,auraRadius,specialTargets,boardHeight,zone,deploymentSpot,lookoutAt,objectiveControl,onObjective,highDeeds,vp,retreatPlan,retreatDrops,landingLegal,landingSpots,ascent,placement,previewMove,shots,canShoot,jumps,chargeDie,needed,exits,specials,deeds,engagedWith,supported,combat,reach,weapons,assault,chargePath,W,H,dist,inside,rectDist,surface,level,height,baseRange,hitsRect,rayBlocked,visibility,valid,planMove,attackInfo};
+ return {ground,relicReach,cleric,onward,pathExempt,directedDash,supportRoutes,moraleCount,morale,partner,noRetreat,bathPrice,openGround,equipped,shockCharge,specialAvailable,fearPenalty,treatmentOptions,hasKeyword,scatterPoints,blastTargets,gloryHound,dogGlory,isDog,harnessItem,loadout,shooting,available,capped,glossary,finalPosition,sorrowPath,placementSnap,elements,traits,elementsFor,negates,hasTrait,heavy,blockedShot,blockedMove,hands,mountTraits,music,threatRange,instrumentSource,auraRadius,specialTargets,boardHeight,zone,deploymentSpot,lookoutAt,objectiveControl,onObjective,highDeeds,vp,retreatPlan,retreatDrops,landingLegal,landingSpots,ascent,placement,previewMove,shots,canShoot,jumps,chargeDie,needed,exits,specials,deeds,engagedWith,supported,combat,reach,weapons,assault,chargePath,W,H,dist,inside,rectDist,surface,level,height,baseRange,hitsRect,rayBlocked,visibility,valid,planMove,attackInfo};
 });

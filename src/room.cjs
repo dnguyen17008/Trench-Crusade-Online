@@ -1,9 +1,10 @@
 const E=require('./engine.cjs');
 const opposite=s=>s==='A'?'B':'A';
-const LABEL={morale:'Morale check',pairTeam:'Pair Fireteam',finishTeams:'Finish pairing',assignWear:'Wear and Tear',chooseEffect:'Deployment choice',switchPartner:'Switch teammate',aim:'Aim',scenario:'Scenario',priority:'Secret priority',flee:'Flee',loadBand:'Load warband',stopShooting:'Stop shooting',jumpDown:'Jump down',disengage:'Disengage and reactions',score:'Adjust VP or deed',special:'Special action',charge:'Charge',fight:'Melee attack',deploy:'Deployment',finishDeployment:'Finish deployment',limit:'Change limit',activate:'Activate model',end:'End activation',turn:'Next turn',dash:'Dash',move:'Move',shoot:'Shoot',manualCheck:'Success action',manualRisky:'Risky action',roll:'Dice roll',place:'Manual placement',status:'Change status',blood:'Adjust blood',blessing:'Adjust blessing',edit:'Edit model',add:'Deploy model',remove:'Remove model',terrain:'Add terrain',removeTerrain:'Remove terrain',note:'Battle note'};
+const LABEL={morale:'Morale check',pairTeam:'Pair Fireteam',finishTeams:'Finish pairing',assignWear:'Wear and Tear',chooseEffect:'Deployment choice',switchPartner:'Switch teammate',aim:'Aim',scenario:'Scenario',claimRelic:'Claim relic',priority:'Secret priority',flee:'Flee',loadBand:'Load warband',stopShooting:'Stop shooting',jumpDown:'Jump down',disengage:'Disengage and reactions',score:'Adjust VP or deed',special:'Special action',charge:'Charge',fight:'Melee attack',deploy:'Deployment',finishDeployment:'Finish deployment',limit:'Change limit',activate:'Activate model',end:'End activation',turn:'Next turn',dash:'Dash',move:'Move',shoot:'Shoot',manualCheck:'Success action',manualRisky:'Risky action',roll:'Dice roll',place:'Manual placement',status:'Change status',blood:'Adjust blood',blessing:'Adjust blessing',edit:'Edit model',add:'Deploy model',remove:'Remove model',terrain:'Add terrain',removeTerrain:'Remove terrain',note:'Battle note'};
 function newRoom(ridge=false){
  const state=ridge?require('./ridge.cjs').setup(E.initial()):E.initial();
  if(ridge==='high')require('./high-ground.cjs').setup(state);
+ if(ridge==='relic')require('./relic-hunt.cjs').setup(state);
  return {state,clients:new Set(),history:[],secrets:{}};
 }
 function meta(r,s){s.undoDepth=r.history.length;s.undoLabel=r.history.at(-1)?.label??null;}

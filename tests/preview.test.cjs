@@ -478,3 +478,24 @@ test('Hero Profile keeps manual tools collapsed and distinguishes spent actions 
  assert.doesNotMatch($('actionTabs').innerHTML,/Spent/);
  assert.deepEqual(calls,[]);
 });
+
+test('Relic Hunt renders six clickable markers, exact polygon terrain, 12-inch strips and angled view',()=>{
+ const {room,$,receive,context}=table();
+ room.state=R.newRoom('relic').state;room.state.rev=1;receive();
+ const top=$('board').innerHTML;
+ assert.equal((top.match(/data-relic="relic\d"/g)||[]).length,6);
+ assert.match(top,/x="36" width="12" height="48"/);
+ assert.match(top,/data-surface="-3"/);
+ assert.match(top,/rhMetal/);
+ assert.doesNotMatch(top,/NaN|undefined/);
+ $('angle').onclick();
+ const angle=$('board').innerHTML;
+ assert.match(angle,/id="world"/);assert.match(angle,/data-relic="relic3"/);
+ assert.doesNotMatch(angle,/NaN|undefined/);
+ const s=room.state,r=s.relicHunt.relics[0],a=s.reserve[0];
+ s.deploy=null;s.reserve=[];s.models=[{...a,x:r.x,y:r.y,z:r.z}];s.active=a.id;s.rev++;
+ let quick='';$('hudQuick').insertAdjacentHTML=(_,html)=>{quick+=html;};
+ receive();context.choose(a.id);
+ assert.match(quick,/Claim relic 1 · 1 VP/);
+ assert.match($('scores').innerHTML,/Relic Hunt/);
+});

@@ -20,6 +20,7 @@ function initial(){return {rev:0,turn:1,active:null,pending:null,lastRoll:null,u
  {id:'b3',name:'Rifleman',side:'B',x:29,y:27,r:.55,m:6,range:24,z:3}
  ].map(u=>({z:0,bodyHeight:1.5,ranged:0,armour:0,blood:0,blessing:0,halfMove:false,tough:false,toughUsed:false,status:'Ready',activated:false,spent:[],dashReady:false,...u})),log:['Room created. Editable demo profiles; not official stats.']};}
 const High=require('./high-ground.cjs');
+const Relic=require('./relic-hunt.cjs');
 const {createHooks,rejectClientEffects}=require('./effects.cjs');
 const catalog=require('../data/index.cjs');
 const hooks=createHooks(catalog);
@@ -249,6 +250,7 @@ function apply(s,c,rng=randomInt,secrets={}){
    if(!s.pending&&!s.high&&s.deployedCount)startMorale();
    s.rev++;return s;
  }
+ if(s.relicHunt?.finished)fail('Battle finished. Undo to revise the result.');
  if(s.high){
    if(s.high.finished)fail('Battle finished. Undo to revise the result.');
    if(!s.high.locked.A||!s.high.locked.B){
@@ -438,7 +440,7 @@ function apply(s,c,rng=randomInt,secrets={}){
    }
    if(!p.dash)promptAdvance(p.remaining);
  }
- const interrupts=['aim','charge','move','disengage','fight','special','manualRisky','manualCheck','dash','jumpDown'];
+ const interrupts=['aim','charge','move','disengage','fight','special','manualRisky','manualCheck','dash','jumpDown','claimRelic'];
  if(u&&!s.pending&&interrupts.includes(c.type)){
    if(u.cannonVolley?.reload||u.volley&&u.lastShot?.traits.includes('reload'))
      fail(u.cannonVolley?'Finish Full Auto or stop shooting to Reload':'Finish shooting or stop to Reload');
@@ -464,6 +466,10 @@ function apply(s,c,rng=randomInt,secrets={}){
  case 'flee':{
    if(!s.high||!['A','B'].includes(c.side))fail('Choose the fleeing side.');
    requireSide(c.side);High.finish(s,'Warband '+c.side+' fled',opponent(c.side),log);
+ }break;
+ case 'claimRelic':{
+   active();const r=Relic.target(s,u,c.relic);
+   pending({kind:'relic',relic:r.id,id:u.id,mode:'success',risky:false,mod:0,title:u.name+' · Claim relic '+r.number,details:['Success: '+(s.turn>s.relicHunt.maxTurns-2?2:1)+' VP. Each relic may be claimed once per turn.']});
  }break;
  case 'score':{
    requireSide(c.side);
@@ -610,7 +616,7 @@ function apply(s,c,rng=randomInt,secrets={}){
  }
  if(u.status==='Down'){u.status='Ready';u.halfMove=true;log(u.name+' stands up — half movement this turn');}log(u.name+' activates');break;
  case 'end': active();end(u,u.cannonVolley?.reload?'Full Auto · Reload':'');break;
- case 'turn':if(s.active)fail('End activation first');if(s.high){High.round(s,secrets,log);if(s.high.finished)break;}hooks.reset(s,'turn');s.turn++;for(const m of s.models){m.activated=false;m.spent=[];delete m.chargedTargets;delete m.volley;delete m.cannonVolley;delete m.dive;delete m.offhand;delete m.lastShot;delete m.shootCount;delete m.firstBlade;delete m.pistolNext;delete m.aimed;m.dashReady=false;m.halfMove=false;}log('Turn '+s.turn);startMorale();break;
+ case 'turn':if(s.active)fail('End activation first');if(s.high){High.round(s,secrets,log);if(s.high.finished)break;}if(s.relicHunt&&s.turn===s.relicHunt.maxTurns){Relic.finish(s,log);break;}if(s.relicHunt)Relic.endTurn(s,log);hooks.reset(s,'turn');s.turn++;for(const m of s.models){m.activated=false;m.spent=[];delete m.chargedTargets;delete m.volley;delete m.cannonVolley;delete m.dive;delete m.offhand;delete m.lastShot;delete m.shootCount;delete m.firstBlade;delete m.pistolNext;delete m.aimed;m.dashReady=false;m.halfMove=false;}log('Turn '+s.turn);startMorale();break;
  case 'placeCharge':{
    const p=rolling();requireStage(p,'landing');requireSide(p.rollerSide);
    const m=find(p.id),v=find(p.target),q=pos(c);
@@ -701,7 +707,7 @@ function apply(s,c,rng=randomInt,secrets={}){
  log(u.name+' '+c.action+': '+r.used.toFixed(2)+'″ allowance used — '+r.reason);}break;
  case 'place':live();requireSide(u.side);{
    const p=pos(c);p.z=surface(p,s);
-   if((c.z!=null&&num(c.z,0,24)!==p.z)||!G.finalPosition(p,u,s))fail('Choose a clear, fully supported base position.');
+   if((c.z!=null&&num(c.z,s.relicHunt?-3:0,24)!==p.z)||!G.finalPosition(p,u,s))fail('Choose a clear, fully supported base position.');
    Object.assign(u,p);log('MANUAL: '+u.name+' placed at '+u.x.toFixed(1)+', '+u.y.toFixed(1)+' · elevation '+u.z+'″');}break;
  case 'shoot':active();{
    const w=u.profiles?shooter.gun:null;
@@ -846,6 +852,7 @@ function apply(s,c,rng=randomInt,secrets={}){
      effect=(p.kind==='jump'?'Landed · descent 0″. ':'Climbed. ')+(s.resume?'Choose where to spend '+s.resume.remaining.toFixed(2)+'″.':'Movement complete.');
    }else if(p.action==='Charge')effect=chargeResult(m,v,startHeight);else effect='Movement completed at '+m.z+'″ elevation.';
  }
+ if(p.kind==='relic')effect=Relic.claim(s,m,p.relic,total,log);
  if(p.kind==='manualRisky'&&total<7){end(m,'failed risky action');effect='Activation ended.';}
  if(['shoot','fight','strike','trample','grind'].includes(p.kind)){
    const melee=p.kind!=='shoot';
@@ -904,7 +911,7 @@ function apply(s,c,rng=randomInt,secrets={}){
  case 'edit':need();{
    if(c.tough&&hooks.sources(u).some(source=>source.effect==='mementoMori'))
      fail('A War Prophet with Memento Mori cannot have Tough.');
-   let next={...u,name:string(c.name),m:num(c.m,0,36),range:num(c.range,0,72),r:num(c.r,.15,3),bodyHeight:num(c.bodyHeight??u.bodyHeight,.25,6),ranged:int(c.ranged??u.ranged,-6,6),armour:int(c.armour??u.armour,0,3),z:num(c.z??u.z,0,24),tough:c.tough===undefined?!!u.tough:!!c.tough,toughUsed:c.toughUsed===undefined?!!u.toughUsed:!!c.toughUsed};if(G.chargeDie(u)===3&&next.r*50.8<40-1e-6)fail('Bulky requires a base of at least 40 mm.');if(!G.finalPosition(next,next,s))fail('New base does not fit');Object.assign(u,next);
+   let next={...u,name:string(c.name),m:num(c.m,0,36),range:num(c.range,0,72),r:num(c.r,.15,3),bodyHeight:num(c.bodyHeight??u.bodyHeight,.25,6),ranged:int(c.ranged??u.ranged,-6,6),armour:int(c.armour??u.armour,0,3),z:num(c.z??u.z,s.relicHunt?-3:0,24),tough:c.tough===undefined?!!u.tough:!!c.tough,toughUsed:c.toughUsed===undefined?!!u.toughUsed:!!c.toughUsed};if(G.chargeDie(u)===3&&next.r*50.8<40-1e-6)fail('Bulky requires a base of at least 40 mm.');if(!G.finalPosition(next,next,s))fail('New base does not fit');Object.assign(u,next);
    if(c.toughUsed!==undefined||c.tough!==undefined)hooks.syncLegacy(u);
    log(u.name+' profile edited');}break;
  case 'add':{let p=pos(c),v={id:'m'+s.rev,name:string(c.name),side:c.side==='B'?'B':'A',...p,z:surface(p,s),r:.63,m:6,range:24,bodyHeight:1.5,ranged:0,armour:0,blood:0,blessing:0,halfMove:false,tough:false,toughUsed:false,status:'Ready',activated:false,spent:[],dashReady:false};if(!G.finalPosition(v,v,s))fail('New base does not fit');s.models.push(v);log(v.name+' deployed');}break;

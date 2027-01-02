@@ -13,7 +13,7 @@ const page=fs.readFileSync(path.join(__dirname,'public','index.html'),'utf8').re
   .replace('/*PRESETS*/[]',()=>JSON.stringify(require('./src/presets.cjs')).replaceAll('<','\\u003c'));
 function get(k){
  if(!rooms.has(k)){
-   const room=R.newRoom(k.startsWith('sandbox-')?false:'high');
+   const room=R.newRoom(k.startsWith('sandbox-')?false:k.startsWith('relic-')?'relic':'high');
    room.state.board={width:W,height:boardHeight(room.state),run};
    rooms.set(k,room);
  }

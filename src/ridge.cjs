@@ -72,11 +72,16 @@ function deploy(s,c,requireSide,log) {
   if(c.type==='loadBand')return loadBand(s,c,requireSide,log);
   requireSide(side);
   if(c.type==='scenario'&&!s.models.length){
-    if(s.high){
-      delete s.high;delete s.scores;
+    if(c.scenario!==undefined&&!['relic-hunt','high-ground','five-heights'].includes(c.scenario))throw Error('Choose a known scenario.');
+    const choice=c.scenario??(s.high?'five-heights':'high-ground');
+    if(choice==='relic-hunt')require('./relic-hunt.cjs').setup(s);
+    else if(choice==='high-ground'){
+      delete s.relicHunt;require('./high-ground.cjs').setup(s);
+    }else{
+      delete s.high;delete s.relicHunt;delete s.scores;
       s.terrain=setup(require('./engine.cjs').initial()).terrain;
       log('Five Heights · 6″ deployment strips');
-    }else require('./high-ground.cjs').setup(s);
+    }
     if(s.board)s.board.height=G.boardHeight(s);
     return;
   }
