@@ -32,7 +32,6 @@ Choose a scenario before placing any models.
 | --- | --- |
 | **The High Ground** (default) | Hold numbered platforms for 2 VP each per turn. |
 | **Relic Hunt** | Claim relics within 1″. Relics 1–2 disappear after turn 1 and 3–4 after turn 2. Central relics 5–6 remain. Claims earn 1 VP each, doubling in turns 4–5. |
-| **Five Heights** | Agree on scoring with your opponent and track it manually. |
 
 1. Open **Warband library**. Pick a preset, use **Catalog builder**, or import a Trench Companion roster with **Import JSON**.
 2. Check your side and select **Load into room**. Wait for both players to load their warbands before placing the first model.

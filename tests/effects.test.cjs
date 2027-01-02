@@ -1,4 +1,5 @@
 'use strict';
+const fixtureRoom=require('./terrain-fixture.cjs');
 const test=require('node:test');
 const assert=require('node:assert/strict');
 const R=require('../src/room.cjs');
@@ -8,7 +9,7 @@ const {createHooks,memory}=require('../src/effects.cjs');
 const hooks=createHooks(catalog);
 
 function fixture(){
-  const r=R.newRoom(true);
+  const r=fixtureRoom();
   const {reserve}=R.applyCommand(r,{type:'loadBand',side:'A',presetId:707674});
   const state=r.state;
   state.models=reserve.filter(m=>['a1','a2','b1'].includes(m.id));
@@ -25,7 +26,7 @@ test('only validated executable IDs can be bound and only to approved sources',(
     (group==='keywords'?c.keywords.find(k=>k.id==='kw_tough'):c[group][0]).effects=effects;
     assert.throws(()=>loadCatalog(c),error);
   }
-  const r=R.newRoom(true);
+  const r=fixtureRoom();
   const before=structuredClone(r.state);
   const draft=structuredClone(require('../src/presets.cjs')[0]);
   draft.units[0].gun.effects=['tough'];

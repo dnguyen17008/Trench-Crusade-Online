@@ -1,4 +1,5 @@
 'use strict';
+const fixtureRoom=require('./terrain-fixture.cjs');
 
 const test=require('node:test');
 const assert=require('node:assert/strict');
@@ -8,7 +9,7 @@ const {resolveRoster}=require('../data/resolve.cjs');
 const R=require('../src/room.cjs');
 
 test('default reserves match explicit presets on both maps, without retired Tanz units',()=>{
-  for(const scenario of [true,'high']){
+  for(const scenario of ['relic','high']){
     const room=R.newRoom(scenario);
     const defaults=structuredClone(room.state.reserve);
     assert.equal(defaults.length,20);
@@ -89,7 +90,7 @@ test('preset resolution rejects bad keys and never replaces a renamed or edited 
   assert.equal(resolveRoster({presetId:'tanz'}).name,'Pacific Rim');
   draft.name='Tanz';
   draft.units[0].gear=[];
-  const s=R.applyCommand(R.newRoom(true),{type:'loadBand',side:'A',...draft});
+  const s=R.applyCommand(fixtureRoom(),{type:'loadBand',side:'A',...draft});
   assert.equal(s.names.A,'Tanz');
   assert.equal(s.reserve.find(m=>m.id==='a1').equipment,undefined);
   assert.equal(s.reserve.find(m=>m.id==='a1').name,'The Good');

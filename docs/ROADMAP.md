@@ -34,7 +34,7 @@ v0.15.2 Chromium checks covered Fit in both views with both roster states at 192
 
 - [ ] Confirm that Fit shows the full 48″ × 36″ field at the user's screen size in all three views, with the roster visible and hidden.
 - [ ] Verify deployment snaps on both sides and playtest routes beside the redoubts during Move, Dash, Charge and Disengage.
-- [ ] Recheck the original Five Heights uphill/downhill and corner-reach cases. Review the shared climb and jump choices on both maps.
+- [ ] Recheck the uphill/downhill and corner-reach cases. Review the shared climb and jump choices on both maps.
 - [ ] Verify secret selection on both seats and in hotseat, live control near contested terrain, all five scoring turns and Undo after scoring. Check immediate victory and final reveal. Check that pending rolls go to the intended player and unrevealed priority choices stay private.
 - [ ] Play a full game, record any action that requires an unnecessary override, and verify two clients remain synchronized.
 - [ ] Track screenshot-specific regressions as reproducible model coordinates, sizes, elevations, terrain, action and expected outcome. Convert them into tests when possible.

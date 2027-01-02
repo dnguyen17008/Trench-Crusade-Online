@@ -1054,7 +1054,7 @@ function scenarioPause(){
 
 function scenarioReference(){
  if(state.relicHunt)return '<h2>Relic Hunt</h2><p>Six relics · five turns · 48″ × 48″ · 12″ deployment strips. Within 1″, a Ready active model can attempt a Success Roll to claim an available relic. Each successful claim is worth 1 VP in turns 1–3 or 2 VP in turns 4–5. Each relic can be claimed once per turn. Remove relics 1 and 2 after turn 1 and relics 3 and 4 after turn 2. Central relics 5 and 6 remain through turn 5.</p><p>Elevated bases may overhang by up to their radius. The pit is 3″ below ground, bridges are walkable, and the tallest structures cannot be climbed.</p>';
- return state.high?'<h2>The High Ground</h2><p>Hold the five numbered platforms for 2 VP each per turn. Objectives, redoubts and ruins stand 3″ high. Deploy on open ground. Crates and sandbags provide low cover. Ground markings are decorative. Climbs cost 6″ or 3″ with a check. Choose a secret priority after deployment.</p><p>5 turns · 5 objectives</p><p>2 VP per held objective each turn. A diving melee kill earns 1 VP.</p><p>At game end, each scoring deed earns 1 VP and each held priority earns 3 VP.</p>':'<h2>Five Heights</h2>Hold the five raised objectives. Sandbags provide cover and allow movement through them. Record VP and deeds in the sidebar.';
+ return state.high?'<h2>The High Ground</h2><p>Hold the five numbered platforms for 2 VP each per turn. Objectives, redoubts and ruins stand 3″ high. Deploy on open ground. Crates and sandbags provide low cover. Ground markings are decorative. Climbs cost 6″ or 3″ with a check. Choose a secret priority after deployment.</p><p>5 turns · 5 objectives</p><p>2 VP per held objective each turn. A diving melee kill earns 1 VP.</p><p>At game end, each scoring deed earns 1 VP and each held priority earns 3 VP.</p>':'<h2>Sandbox</h2>Track scoring manually.';
 }
 function renderScore(){
  const open=$('scoreBox')?.open&&!$('scoreBox')?.hasAttribute?.('data-final');
@@ -1655,7 +1655,7 @@ document.addEventListener('pointercancel',e=>{
 function deployment(u){
  if(draft&&(draft.id!==selected||draft.rev!==state.rev||!reservePick(selected)))draft=null;
  const a=state.deploy,chooser=canAct(a);
- const title=state.relicHunt?'Relic Hunt':state.high?'The High Ground':'Five Heights',zone=G.zone(state);
+ const title=state.relicHunt?'Relic Hunt':state.high?'The High Ground':'Sandbox',zone=G.zone(state);
  $('turn').textContent=title+' · '+bandName(a)+' deploys';
  const left=state.cap-spent(a),strip=$('reserves');
  $('budget').innerHTML='<b class="side'+a+'">'+band(a)+'</b><small>'+spent(a)+' / '+state.cap+'D<br>'+left+'D left</small>';
@@ -1674,7 +1674,7 @@ function deployment(u){
  });
  $('profile').innerHTML='<h2 class="side'+a+'">'+band(a)+' · '+(a==='A'?'Left':'Right')+' zone</h2>'+
  (chooser?'Drag from the tray or select and click in your zone. Adjust the gold base before confirming.':'Waiting for '+band(a)+' to deploy.')+
- (!state.models.length&&chooser?'<p><button id="scenario">Switch to '+(state.high?'Five Heights':'The High Ground')+'</button>'+(state.relicHunt?'':'<button id="relicScenario">Relic Hunt</button>')+'<button id="limit">'+(state.cap===700?'Use full rosters (1,000D)':'Use 700D cap')+'</button></p>':'')+
+ (!state.models.length&&chooser?'<p><button id="scenario">Switch to '+(state.high?'Relic Hunt':'The High Ground')+'</button><button id="limit">'+(state.cap===700?'Use full rosters (1,000D)':'Use 700D cap')+'</button></p>':'')+
  (reservePick(selected)?'<div id="draftButtons"><button class="primary" id="confirmDeploy">Confirm placement</button><button id="clearDeploy">Clear</button></div>':'')+
  (u?'<h3>'+esc(u.name)+'</h3>'+card(u):'')+
  (chooser&&state.models.some(m=>m.side===a)?'<button id="finish" class="wide">Finish deploying '+band(a)+'</button>':'');
@@ -1685,8 +1685,7 @@ function deployment(u){
    };
    $('clearDeploy').onclick=()=>{draft=null;report('');paintDraft();};
  }
- if($('scenario'))$('scenario').onclick=()=>cmd({type:'scenario'});
- if($('relicScenario'))$('relicScenario').onclick=()=>cmd({type:'scenario',scenario:'relic-hunt'});
+ if($('scenario'))$('scenario').onclick=()=>cmd({type:'scenario',scenario:state.high?'relic-hunt':'high-ground'});
  if($('limit'))$('limit').onclick=()=>cmd({type:'limit',cap:state.cap===700?1000:700});
  if($('finish'))$('finish').onclick=()=>{if(draft)return report('Confirm or clear your placement first.');if(confirm('Leave all remaining models in reserve for this battle?'))cmd({type:'finishDeployment'});};
  $('targets').hidden=true;

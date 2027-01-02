@@ -134,7 +134,6 @@ High Ground house layout (v0.15.14)
 - Deed checkboxes let players record exceptional outcomes; qualifying combat and completed-placement visits have automatic tracking. The visit tracker does not inspect every intermediate path point. Manual corrections are available and included in Undo.
 - Infiltrator exceptions, initiative, morale consequences, and fall-caused deed resolution remain manual.
 
-Five Heights retains its manual scoring panel and the sheer-wall house rules.
 
 ## Synchronization and takebacks
 

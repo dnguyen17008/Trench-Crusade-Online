@@ -1,4 +1,5 @@
 'use strict';
+const fixtureRoom=require('./terrain-fixture.cjs');
 const {test}=require('node:test'),assert=require('node:assert/strict');
 const G=require('../public/geometry.js'),R=require('../src/room.cjs');
 
@@ -183,7 +184,7 @@ test('Both warbands must roll before activation, with a single Undo checkpoint f
 
 test('Partial deployment counts only deployed models and fixes that total for the battle',()=>{
   for(const map of [true,'high']){
-    const r=R.newRoom(map),send=c=>R.applyCommand(r,c,()=>4);
+    const r=fixtureRoom(map),send=c=>R.applyCommand(r,c,()=>4);
     send({type:'deploy',id:'a1',x:3,y:3});
     send({type:'deploy',id:'b1',x:45,y:3});
     send({type:'finishDeployment'});

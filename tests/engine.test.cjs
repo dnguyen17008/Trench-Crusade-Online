@@ -1,3 +1,4 @@
+const fixtureRoom=require('./terrain-fixture.cjs');
 const test=require('node:test'),assert=require('node:assert/strict'),E=require('../src/engine.cjs');
 const unit=(id,x,y,more={})=>({id,x,y,z:0,r:.5,m:6,range:24,ranged:0,armour:0,bodyHeight:1.5,status:'Ready',side:id==='a'?'A':'B',spent:[],dashReady:false,...more});
 const room=(terrain=[],models=[unit('a',2,2),unit('b',20,20)])=>({terrain,models});
@@ -38,7 +39,7 @@ test('undo in opponent decision restores pre-action, stale prompt cannot replay'
 
 const ridgeRoom=require('../src/room.cjs');
 test('zone, whole base, seat, cost, kit, undo and early finish',()=>{
- const r=ridgeRoom.newRoom(true),send=c=>ridgeRoom.applyCommand(r,c);
+ const r=fixtureRoom(),send=c=>ridgeRoom.applyCommand(r,c);
  const put=(id,x,y,actor=id[0].toUpperCase())=>send({type:'deploy',actor,id,x,y});
  assert.equal(r.state.reserve.length,20);
  send({type:'limit',actor:'A',cap:700});
@@ -56,7 +57,7 @@ test('zone, whole base, seat, cost, kit, undo and early finish',()=>{
  assert.equal(r.state.deploy,'B');
 });
 function legacyRidge(){
- const room=ridgeRoom.newRoom(true);
+ const room=fixtureRoom();
  ridgeRoom.applyCommand(room,{type:'loadBand',side:'B',presetId:'say'});
  room.history.length=0;
  room.state.undoDepth=0;
@@ -362,7 +363,7 @@ test('Special actions validate model, apply healing and cannot be repeated',()=>
  assert.equal(a.blood,0);assert.throws(()=>dispatch(s,c));
 });
 test('Scenario sizes and synchronized deed toggle with VP undo',()=>{
- const r=ridgeRoom.newRoom(true);
+ const r=fixtureRoom();
  assert.equal(r.state.terrain.filter(t=>t.kind==='platform'&&t.w===8&&t.h===10&&t.z===3).length,5);
  const mm=id=>Math.round(r.state.reserve.find(m=>m.id===id).r*50.8);
  assert.deepEqual(['a1','a2','a5','b4'].map(mm),[32,60,25,40]);
@@ -425,7 +426,7 @@ test('Charge threshold uses actual melee reach, including half movement and uphi
 });
 
 test('Front rank snaps flush on both sides and slides along occupied lines',()=>{
- const r=ridgeRoom.newRoom(true);
+ const r=fixtureRoom();
  for(const [id,x] of [['a1',6],['b1',42],['a2',6.1],['b4',41.95],['a5',6],['b2',42]]){
    const s=ridgeRoom.applyCommand(r,{type:'deploy',actor:'shared',id,x,y:17});
    const m=s.models.at(-1);
@@ -487,7 +488,7 @@ test('Dash to the rim with 1″ left offers a free risky descent, including a fa
  }
 });
 function crown(x,y,z){
- const s=ridgeRoom.newRoom(true).state;
+ const s=fixtureRoom().state;
  s.models=['a5','b1'].map((id,i)=>({...s.reserve.find(m=>m.id===id),...(i?{x:21.55,y:21.3,z:3}:{x,y,z})}));
  s.deploy=null;s.active='a5';return s;
 }
@@ -533,7 +534,7 @@ test('Sacrificial Blade adds 2 to injury total before armour without extra injur
  assert.equal(s.lastRoll.modifiedTotal,7);assert.equal(s.lastRoll.dice.length,2);
 });
 test('Saved roster is seat-specific, validated, undoable and locked after first placement',()=>{
- const r=ridgeRoom.newRoom(true),send=c=>ridgeRoom.applyCommand(r,c);
+ const r=fixtureRoom(),send=c=>ridgeRoom.applyCommand(r,c);
  const m={name:'Scout',role:'Infantry',gear:[],abilities:[],m:7,base:32,height:36,cost:100,armour:1,melee:1,ranged:2,dashBonus:1,blades:[],
    gun:{name:'Twin',shots:2,range:12,assault:true,bonus:1}};
  const load={type:'loadBand',name:'Scouts',side:'B',units:[m]};
@@ -545,7 +546,7 @@ test('Saved roster is seat-specific, validated, undoable and locked after first 
  send(load);send({type:'deploy',id:'a1',x:2,y:6});assert.throws(()=>send(load),/first placement/);
 });
 test('Crown north rim jump asks for opponent blood and restores the full Dash on undo',()=>{
- const r=ridgeRoom.newRoom(true),s=r.state=crown(19.51,21.3,0),id=s.active='b1';
+ const r=fixtureRoom(),s=r.state=crown(19.51,21.3,0),id=s.active='b1';
  Object.assign(s.models[1],{x:25.37,y:23.3,blood:1});
  const send=c=>ridgeRoom.applyCommand(r,{id,...c},rng(4));
  const dash=send({type:'dash'}).pending;
@@ -573,7 +574,7 @@ test('Custom Automatic weapon can switch to a nearby target but another action c
 });
 test('East watch: slide 3″ along a wall and spend the last 3″ climbing, fail at the chosen approach',()=>{
  for(const face of [1,4]){
-   const r=ridgeRoom.newRoom(true),s=r.state;
+   const r=fixtureRoom(),s=r.state;
    const m={...s.reserve.find(m=>m.id==='b1'),x:35,y:13+32/50.8,z:0};
    s.models=[m];s.deploy=null;s.active=m.id;
    const send=(c,n=4)=>ridgeRoom.applyCommand(r,{id:m.id,...c},rng(n));
@@ -606,7 +607,7 @@ test('Planned climb retains unspent distance, checks Blood, and cannot bypass th
 });
 
 test('Crown corner: Doom lands clear of the corner, can choose a custom spot and undo the whole charge',()=>{
- const r=ridgeRoom.newRoom(true),s=r.state;
+ const r=fixtureRoom(),s=r.state;
  s.deploy=null;s.active='b1';
  s.models=['b1','a5'].map((id,i)=>({...s.reserve.find(m=>m.id===id),x:i?19.37:20.63,y:i?19.65:19.64,z:i?0:3}));
  const send=c=>ridgeRoom.applyCommand(r,{actor:'B',...c},rng(4));
@@ -706,7 +707,7 @@ test('No free descent from half movement, a blocked landing or a distant edge',(
  s.models.pop();u.x+=1;v.x+=1;assert.equal(E.retreatDrops(u,s).length,0);
 });
 test('Six-inch corridors on both axes and ground-only deployment around the outer platforms',()=>{
- const r=ridgeRoom.newRoom(true),s=r.state;
+ const r=fixtureRoom(),s=r.state;
  const blocks=s.terrain.filter(t=>t.kind==='platform'),c=blocks.find(t=>t.name==='Crown');
  for(const t of blocks.filter(t=>t!==c)){
    approx(Math.max(t.x-c.x-c.w,c.x-t.x-t.w),6);
@@ -719,7 +720,7 @@ test('Six-inch corridors on both axes and ground-only deployment around the oute
 });
 
 test('48″ battlefield centers the Crown, protects deployment strips and constrains the outer boundary',()=>{
- const s=ridgeRoom.newRoom(true).state;
+ const s=fixtureRoom().state;
  assert.deepEqual([E.W,E.H],[48,48]);
  const c=s.terrain.find(t=>t.name==='Crown');
  assert.deepEqual([c.x+c.w/2,c.y+c.h/2],[24,24]);

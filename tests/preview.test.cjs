@@ -1,3 +1,4 @@
+const fixtureRoom=require('./terrain-fixture.cjs');
 // Exercise the real page's pointer handlers with a minimal SVG and room transport.
 const test=require('node:test'),assert=require('node:assert/strict');
 const vm=require('node:vm'),fs=require('node:fs'),R=require('../src/room.cjs');
@@ -88,7 +89,7 @@ test('Suggested exits include a short retreat that clears all enemies',()=>{
 });
 test('Only projected overlap marks Dr Doom behind the Crown, without changing the game',()=>{
  const {$,context}=table();
- const s=R.newRoom(true).state;
+ const s=fixtureRoom().state;
  s.deploy=null;s.active='b1';s.rev=1;
  const doom={...s.reserve.find(m=>m.id==='b1'),x:25.36,y:18.36,z:0};
  s.models=[doom];context.receive(s);context.choose('b1');
@@ -145,7 +146,7 @@ test('Hotseat can click a custom charge landing on the map, confirm and open Fig
 });
 test('Hotseat Move menu offers a priced descent and lets the opponent pass before Doom moves',async()=>{
  const {room,$,receive,context,calls}=table();
- const s=room.state=R.applyCommand(R.newRoom(true),{type:'loadBand',side:'B',presetId:'say'});
+ const s=room.state=R.applyCommand(fixtureRoom(),{type:'loadBand',side:'B',presetId:'say'});
  s.deploy=null;s.active='b1';s.rev=2;
  s.models=['b1','a1'].map((id,i)=>({...s.reserve.find(m=>m.id===id),x:i?21.55:20.32,y:22.8,z:3}));
  receive();context.choose('b1');$('tabMove').onclick();
@@ -162,7 +163,7 @@ test('Hotseat Move menu offers a priced descent and lets the opponent pass befor
 test('48″ map renders deployment at 42″ and accepts far-corner drags in both views',async()=>{
  for(const angled of [false,true]){
    const {room,$,receive,context,calls}=table();
-   const s=room.state=R.newRoom(true).state;s.rev=1;receive();
+   const s=room.state=fixtureRoom().state;s.rev=1;receive();
    assert.match($('board').innerHTML,/x="42" width="6" height="48"/);
    assert.match($('hint').textContent,/48″ × 48″ · 6″ zones · 36″ gap/);
    s.deploy=null;s.active='a1';s.rev++;
@@ -236,7 +237,7 @@ test('Fit and percentage controls reset the pan and bring the field back into vi
 test('Quarter turns rotate both maps without touching state and reverses elevated coordinates',()=>{
  const {context,$,events}=table();
  for(const mode of [true,'high']){
-   const s=R.newRoom(mode).state;s.rev=mode===true?3:4;
+   const s=fixtureRoom(mode).state;s.rev=mode===true?3:4;
    context.receive(s);
    const before=structuredClone(s);
    $('orbit').onclick();

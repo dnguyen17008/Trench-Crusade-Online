@@ -1,4 +1,5 @@
 'use strict';
+const fixtureRoom=require('./terrain-fixture.cjs');
 const test=require('node:test');
 const assert=require('node:assert/strict');
 const R=require('../src/room.cjs');
@@ -69,7 +70,7 @@ test('Memento is per instance, survives turn expiry and resets on a fresh battle
 test('catalog Vanga cannot also gain Tough through draft loading or manual edit',()=>{
   const draft=structuredClone(require('../src/presets.cjs')[0]);
   draft.units[0].tough=true;
-  assert.throws(()=>R.applyCommand(R.newRoom(true),{type:'loadBand',side:'A',...draft}),/cannot have Tough/);
+  assert.throws(()=>R.applyCommand(fixtureRoom(),{type:'loadBand',side:'A',...draft}),/cannot have Tough/);
   const {unit,send}=game();
   const {id,name,m,range,r}=unit('a1');
   assert.throws(()=>send({type:'edit',id,name,m,range,r,tough:true}),/cannot have Tough/);

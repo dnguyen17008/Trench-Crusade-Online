@@ -1,3 +1,4 @@
+const fixtureRoom=require('./terrain-fixture.cjs');
 const test=require('node:test'),assert=require('node:assert/strict');
 const R=require('../src/room.cjs'),G=require('../public/geometry.js');
 function game(second='hill3'){
@@ -12,7 +13,8 @@ function game(second='hill3'){
 const undo={type:'requestUndo',confirm:true};
 test('Wide layout, side strips, deployment limits and priced objectives',()=>{
  const r=R.newRoom('high'),send=c=>R.applyCommand(r,c);
- send({type:'scenario'});assert.ok(!r.state.high);
+ assert.throws(()=>send({type:'scenario',scenario:'five-heights'}),/known scenario/);
+ send({type:'scenario'});assert.ok(r.state.relicHunt);
  send({type:'scenario'});
  assert.deepEqual(r.state.terrain.filter(t=>t.objective).map(t=>[t.x+t.w/2,t.y+t.h/2,t.z]),
  [[16,10,3],[32,10,3],[24,18,3],[16,26,3],[32,26,3]]);
@@ -209,7 +211,7 @@ test('Doom can spend a full Dash descending onto a terrace needing 0.25″ of al
 });
 test('Sample heights preserve base sizes and apply to both maps',()=>{
  for(const map of [true,'high']){
-   const s=R.newRoom(map).state;
+   const s=fixtureRoom(map).state;
    for(const m of s.reserve){
      const base=Math.round(m.r*50.8);
      if(['a2','a3'].includes(m.id))assert.equal(base,60);
